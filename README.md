@@ -38,3 +38,7 @@ npm start
 ### الاختبارات
 
 نفّذ `npm run check` لفحص الأنواع. بعد البناء، يفحص `npm test` الصفحات باللغتين في Chromium باستخدام Playwright من ملفات الإنتاج المحلية. اضبط `CHROMIUM` على مسار المتصفح إذا اختلف عن `/usr/bin/chromium`. لتشغيل اختبارات التفاعل وحدها استخدم `FAST=1 npm test`.
+
+### النشر على Cloudflare Workers
+
+اربط المستودع بالفرع `main` في إعدادات البناء الخاصة بالعامل `future-leaders-academy`. استخدم المجلد الجذر `/` وأمر البناء `npm run build` وأمر النشر `npx wrangler deploy`. يقرأ Wrangler ملف `wrangler.jsonc` ويخدم محتوى `out/` مباشرة. عند تعديل أمر البناء في لوحة Cloudflare، أعد تشغيل البناء على أحدث نسخة من الفرع.
