@@ -1,6 +1,6 @@
 import { topics, catalog } from "@/data/catalog";
 import Site from "@/components/Site";
-import { language } from "@/components/shared";
+import { basePath, language } from "@/components/shared";
 type Props = { params: Promise<{ path?: string[] }> };
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Props) {
   const { titles, brand } = language(en, id);
   return {
     title: id ? titles[id] + " | " + brand : brand,
-    icons: { icon: "/mark.svg" },
+    icons: { icon: basePath + "/mark.svg" },
   };
 }
 export default async function Page({ params }: Props) {

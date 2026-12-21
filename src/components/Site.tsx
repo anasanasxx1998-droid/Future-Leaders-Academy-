@@ -19,7 +19,7 @@ import {
   Newspaper,
 } from "lucide-react";
 
-import { language, photo, number } from "./shared";
+import { basePath, language, photo, number } from "./shared";
 import {
   Context,
   useSite,
@@ -38,7 +38,7 @@ function Logo() {
   const { url, brand, en } = useSite();
   return (
     <a className="logo" href={url()}>
-      <img src="/mark.svg" alt="" width="82" height="50" />
+      <img src={basePath + "/mark.svg"} alt="" width="82" height="50" />
       <span>
         {brand}
         <small dir="ltr">{en ? "مكان وإنسان" : "FUTURE LEADERS ACADEMY"}</small>
@@ -162,7 +162,7 @@ function Header() {
         <div className="tools">
           <a
             className="language"
-            href={(en ? "/" : "/en/") + (id ? id + "/" : "")}
+            href={basePath + (en ? "/" : "/en/") + (id ? id + "/" : "")}
           >
             <Globe2 size={18} />
             {en ? "AR" : "EN"}

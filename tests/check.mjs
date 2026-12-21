@@ -10,6 +10,7 @@ const paths = fs
       x.endsWith("index.html") && !x.startsWith("404/") && !x.startsWith("_"),
   )
   .map((x) => "/" + x.slice(0, -10));
+const prefix = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const origin = "https://academy.test";
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
@@ -20,9 +21,13 @@ const ctx = await browser.newContext({ reducedMotion: "reduce" });
 await ctx.route("**/*", async (route) => {
   const u = new URL(route.request().url());
   if (u.origin !== origin) return route.abort();
+  if (!u.pathname.startsWith(prefix + "/")) {
+    errors.push(u.pathname);
+    return route.abort();
+  }
   const file = path.join(
     root,
-    decodeURIComponent(u.pathname),
+    decodeURIComponent(u.pathname.slice(prefix.length)),
     u.pathname.endsWith("/") ? "index.html" : "",
   );
   if (!file.startsWith(root + "/") || !fs.existsSync(file)) {
@@ -38,7 +43,7 @@ page.on("console", (msg) => {
 });
 page.setDefaultTimeout(4000);
 const open = async (url) => {
-  await page.goto(origin + url);
+  await page.goto(origin + prefix + url);
   await page.evaluate(() => document.fonts.ready);
 };
 try {
@@ -64,7 +69,7 @@ try {
       await page.setViewportSize({ width, height: 900 });
       for (const url of paths) {
         await open(url);
-        const issues = await page.evaluate(() => {
+        const issues = await page.evaluate((prefix) => {
           const issues = [];
           if (document.documentElement.scrollWidth > innerWidth + 1)
             issues.push("overflow " + document.documentElement.scrollWidth);
@@ -72,7 +77,7 @@ try {
             issues.push("heading");
           if (
             document.documentElement.lang !==
-            (location.pathname.startsWith("/en/") ? "en" : "ar")
+            (location.pathname.startsWith(prefix + "/en/") ? "en" : "ar")
           )
             issues.push("lang");
           for (const x of document.images)
@@ -92,9 +97,13 @@ try {
               .filter((a) => a.origin === location.origin)
               .map((a) => a.pathname),
           };
-        });
+        }, prefix);
         for (const a of issues.links)
-          if (!paths.includes(a)) errors.push("bad link " + a);
+          if (
+            !a.startsWith(prefix + "/") ||
+            !paths.includes(a.slice(prefix.length))
+          )
+            errors.push("bad link " + a);
         if (issues.issues.length) errors.push([url, width, issues.issues]);
       }
       console.log("checked", paths.length, width);
@@ -106,7 +115,7 @@ try {
   await page.locator("h1").filter({ hasText: "نطوّر" }).waitFor();
   await page.click(".tools button");
   await page.click('nav button:has-text("البرامج")');
-  await page.click('.mega a:visible[href="/training/"]');
+  await page.click(`.mega a:visible[href="${prefix}/training/"]`);
   await page.fill(".filters input", "إكسل");
   assert.equal(await page.locator(".card").count(), 1);
   await page.fill(".filters input", "");

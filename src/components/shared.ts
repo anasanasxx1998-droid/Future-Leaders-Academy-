@@ -1,4 +1,5 @@
 import { catalog, topics, type T } from "@/data/catalog";
+export const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 export function language(en: boolean, id: string) {
   const t: T = (ar, eng) => (en ? eng : ar);
   const data = catalog(t);
@@ -16,7 +17,7 @@ export function language(en: boolean, id: string) {
     ...Object.fromEntries(data.all.map((x) => [x.id, x.name])),
   };
   const url = (path = "") =>
-    (en ? "/en/" : "/") + path.replace(/^([^#]+)(?=#|$)/, "$1/");
+    basePath + (en ? "/en/" : "/") + path.replace(/^([^#]+)(?=#|$)/, "$1/");
   return {
     en,
     t,
@@ -28,5 +29,5 @@ export function language(en: boolean, id: string) {
     address: t("البريقة، عدن، اليمن", "Al Buraiqah, Aden, Yemen"),
   };
 }
-export const photo = (img: string) => "/images/" + img + ".webp";
+export const photo = (img: string) => basePath + "/images/" + img + ".webp";
 export const number = (n: number) => String(n).padStart(2, "0");

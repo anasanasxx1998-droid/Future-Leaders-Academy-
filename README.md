@@ -42,3 +42,15 @@ npm start
 ### النشر على Cloudflare Workers
 
 اربط المستودع بالفرع `main` في إعدادات البناء الخاصة بالعامل `futureleadersacademy`. استخدم المجلد الجذر `/` وأمر البناء `npm run build` وأمر النشر `npx wrangler deploy`. يقرأ Wrangler ملف `wrangler.jsonc` ويخدم محتوى `out/` مباشرة. عند تعديل أمر البناء في لوحة Cloudflare، أعد تشغيل البناء على أحدث نسخة من الفرع.
+
+### GitHub Pages
+
+يتطلب نشر الموقع تحت اسم المستودع ضبط بادئة الروابط أثناء البناء فقط. لتحديث نسخة العرض نفّذ الأوامر التالية في بيئة Bash ثم انشر محتويات `out/` في جذر فرع `gh-pages` مع الملف الفارغ `.nojekyll`.
+
+```sh
+NEXT_PUBLIC_BASE_PATH=/Future-Leaders-Academy- npm run build
+touch out/.nojekyll
+NEXT_PUBLIC_BASE_PATH=/Future-Leaders-Academy- npm test
+```
+
+اترك المتغيّر فارغًا للاستضافة على جذر نطاق مستقل.
