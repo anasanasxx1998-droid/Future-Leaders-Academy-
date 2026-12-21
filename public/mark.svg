@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 154">
+<g fill="#052758">
+<path id="human" d="M19 3C-12 27-3 149 74 152C26 127 17 49 80 33C55 25 47 46 28 43C10 40 9 19 19 3Z"/>
+<use href="#human" transform="translate(260 0) scale(-1 1)"/>
+<ellipse cx="32" cy="23" rx="13.8" ry="16"/><ellipse cx="228" cy="23" rx="13.8" ry="16"/>
+<rect x="42" y="42" width="176" height="104" rx="49" stroke="#ffbf24" stroke-width="4"/>
+</g>
+<g fill="#ffbf24" font-family="Arial,Liberation Sans,sans-serif" text-anchor="middle" font-weight="900">
+<text x="130" y="100" font-size="53" textLength="143" lengthAdjust="spacingAndGlyphs">FUTURE</text>
+<text x="130" y="128" font-size="25" textLength="135" lengthAdjust="spacingAndGlyphs">Leaders Academy</text>
+</g></svg>
