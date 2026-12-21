@@ -54,3 +54,7 @@ NEXT_PUBLIC_BASE_PATH=/Future-Leaders-Academy- npm test
 ```
 
 اترك المتغيّر فارغًا للاستضافة على جذر نطاق مستقل.
+
+### Netlify
+
+مشروع الاستضافة هو `future-leaders-aden`. اربط مستودع GitHub الحالي من إعدادات النشر المستمر في Netlify واختر `main` فرعًا للإنتاج. يحدد ملف `netlify.toml` أمر البناء ومجلد النشر. اترك مجلد الأساس فارغًا ولا تضبط `NEXT_PUBLIC_BASE_PATH` على Netlify. بعد تفعيل الربط ينشر Netlify مخرجات كل بناء ناجح للفرع على نفس الرابط.
