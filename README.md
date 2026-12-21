@@ -41,4 +41,4 @@ npm start
 
 ### النشر على Cloudflare Workers
 
-اربط المستودع بالفرع `main` في إعدادات البناء الخاصة بالعامل `future-leaders-academy`. استخدم المجلد الجذر `/` وأمر البناء `npm run build` وأمر النشر `npx wrangler deploy`. يقرأ Wrangler ملف `wrangler.jsonc` ويخدم محتوى `out/` مباشرة. عند تعديل أمر البناء في لوحة Cloudflare، أعد تشغيل البناء على أحدث نسخة من الفرع.
+اربط المستودع بالفرع `main` في إعدادات البناء الخاصة بالعامل `futureleadersacademy`. استخدم المجلد الجذر `/` وأمر البناء `npm run build` وأمر النشر `npx wrangler deploy`. يقرأ Wrangler ملف `wrangler.jsonc` ويخدم محتوى `out/` مباشرة. عند تعديل أمر البناء في لوحة Cloudflare، أعد تشغيل البناء على أحدث نسخة من الفرع.
