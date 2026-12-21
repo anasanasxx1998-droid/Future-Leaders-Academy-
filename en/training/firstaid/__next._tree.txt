@@ -1,0 +1,4 @@
+:HL["/Future-Leaders-Academy-/_next/static/css/0021b00fb140f2b3.css","style"]
+2:[["children",{"s":"__PAGE__","h":160}]]
+1:[["children",{"s":{"n":"path","t":"oc","k":"en/training/firstaid","s":["_not-found","_global-error"]},"h":131184,"c":"$Q2"}]]
+0:{"b":"a_9LgmLm9NpPJ3wR1w_0d","t":{"t":{"s":"","h":262224,"c":"$Q1"}}}
