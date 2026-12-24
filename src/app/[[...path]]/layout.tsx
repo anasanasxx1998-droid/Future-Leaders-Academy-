@@ -1,9 +1,11 @@
-import "@fontsource-variable/alexandria";
-import "@fontsource-variable/manrope";
-import "@fontsource/ibm-plex-sans-arabic/400.css";
-import "@fontsource/ibm-plex-sans-arabic/500.css";
-import "@fontsource/ibm-plex-sans-arabic/600.css";
+import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource-variable/readex-pro";
+import "@fontsource-variable/noto-sans-arabic";
 import "../styles.css";
+import "../catalog.css";
+import "../forms.css";
+import "../pages.css";
+import "../home.css";
 export default async function Layout({
   children,
   params,

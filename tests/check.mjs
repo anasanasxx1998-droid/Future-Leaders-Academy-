@@ -144,7 +144,7 @@ try {
   await open("/projects/food-for-training/");
   await page.click(".regions button:last-child");
   await page.click(".gallery button:first-child");
-  await page.click("dialog button:last-child");
+  await page.click("dialog.lightbox[open] button:last-child");
   await page.click(".language");
   await page.locator("html[lang=en]").waitFor({ state: "attached" });
   console.log("flows OK", errors.length, errors.slice(0, 10));

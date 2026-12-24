@@ -1,6 +1,430 @@
-import { useState, useEffect, useRef } from "react";
-import { ArrowLeft, CheckCircle2, ShieldCheck } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  CircleAlert,
+  Copy,
+  Phone,
+  RotateCcw,
+  Search,
+  ShieldCheck,
+  UserRound,
+} from "lucide-react";
+import type { T } from "@/data/catalog";
 import { useSite } from "./ui";
+import { Orbit } from "./Orbit";
+
+type Field = {
+  key: string;
+  label: string;
+  options?: string[];
+  placeholder?: string;
+  kind?: "count" | "phone" | "notes";
+};
+type Request = { title: string; hint: string; fields: Field[] };
+
+function useRequests(): Record<string, Request> {
+  const { data, t } = useSite();
+  const org = { key: "org", label: t("اسم الجهة", "Organisation") };
+  const place = {
+    key: "place",
+    label: t("المنطقة المستهدفة", "Target area"),
+    placeholder: t("المحافظة والمديرية", "Governorate and district"),
+  };
+  const count: Field = {
+    key: "count",
+    label: t("عدد المشاركين", "Participants"),
+    kind: "count",
+  };
+  const period = {
+    key: "period",
+    label: t("الفترة المطلوبة", "Requested period"),
+    placeholder: t("تاريخ البدء والمدة", "Start date and duration"),
+  };
+  const services = data.services.map((s) => s.name);
+  return {
+    general: {
+      title: t("استفسار عام", "General enquiry"),
+      hint: t(
+        "ما الذي تودّ معرفته عن الأكاديمية أو خدماتها؟",
+        "What would you like to know about the Academy or its services?",
+      ),
+      fields: [{ key: "subject", label: t("موضوع الاستفسار", "Subject") }],
+    },
+    training: {
+      title: t("التسجيل في برنامج", "Course registration"),
+      hint: t(
+        "ما المهارة التي تريد اكتسابها؟ وما الوقت الأنسب لك؟",
+        "What skill would you like to develop? When can you attend?",
+      ),
+      fields: [
+        {
+          key: "course",
+          label: t("البرنامج", "Programme"),
+          options: data.courses.map((x) => x.name),
+        },
+        {
+          key: "level",
+          label: t("المستوى الحالي", "Current level"),
+          options: t(
+            "مبتدئ|متوسط|متقدم",
+            "Beginner|Intermediate|Advanced",
+          ).split("|"),
+        },
+      ],
+    },
+    capacity: {
+      title: t("طلب برنامج تدريبي مخصص", "Custom training request"),
+      hint: t(
+        "صف مهام الفريق والمهارات التي ترغب في تطويرها.",
+        "Describe the team’s work and the skills you would like to improve.",
+      ),
+      fields: [
+        org,
+        { key: "topic", label: t("مجال التدريب", "Training area") },
+        place,
+        count,
+      ],
+    },
+    vocational: {
+      title: t("طلب مشروع تدريب مهني", "Vocational project request"),
+      hint: t(
+        "من سيستفيد من التدريب؟ وما التجهيزات المتاحة للتطبيق العملي؟",
+        "Who will attend? What equipment is available for practical work?",
+      ),
+      fields: [
+        org,
+        place,
+        count,
+        { key: "trades", label: t("الحرف المستهدفة", "Target trades") },
+      ],
+    },
+    consulting: {
+      title: t("طلب استشارة", "Consultation request"),
+      hint: t(
+        "ما التحدّي الذي تواجهه؟ وما القرار الذي تسعى لاتخاذه؟",
+        "What challenge are you facing? What decision do you need to make?",
+      ),
+      fields: [
+        org,
+        {
+          key: "area",
+          label: t("مجال الاستشارة", "Consulting area"),
+          options: t(
+            "التدريب|التطوير المؤسسي|تقييم الاحتياجات|تخطيط المشاريع",
+            "Training|Institutional development|Needs assessment|Project planning",
+          ).split("|"),
+        },
+      ],
+    },
+    equipment: {
+      title: t("طلب تأجير معدات", "Equipment rental"),
+      hint: t(
+        "اذكر المواصفات المطلوبة واحتياجات النقل والتركيب.",
+        "Specify technical requirements, delivery and installation needs.",
+      ),
+      fields: [
+        {
+          key: "equipment",
+          label: t("المعدات", "Equipment"),
+          options: data.equipment.map((x) => x.name),
+        },
+        { key: "quantity", label: t("الكمية", "Quantity"), kind: "count" },
+        period,
+        place,
+      ],
+    },
+    venues: {
+      title: t("طلب حجز قاعة", "Room booking"),
+      hint: t(
+        "صف نوع الفعالية، وتوزيع المقاعد، وتجهيزات العرض المطلوبة.",
+        "Describe the event, seating layout and presentation equipment needed.",
+      ),
+      fields: [
+        {
+          key: "room",
+          label: t("نوع القاعة", "Room type"),
+          options: data.venues.map((x) => x.name),
+        },
+        count,
+        period,
+      ],
+    },
+    logistics: {
+      title: t("طلب خدمات لوجستية", "Logistics request"),
+      hint: t(
+        "حدّد مواقع التنفيذ والكميات ومواعيد التسليم المقترحة.",
+        "List delivery locations, quantities and proposed deadlines.",
+      ),
+      fields: [
+        org,
+        place,
+        { key: "service", label: t("الخدمة المطلوبة", "Service required") },
+        period,
+      ],
+    },
+    centres: {
+      title: t("طلب تجهيز مركز تدريبي", "Training centre request"),
+      hint: t(
+        "صف الموقع، وعدد القاعات، والتجهيزات المطلوبة لكل مساحة.",
+        "Describe the site, number of rooms and what each space needs.",
+      ),
+      fields: [org, place, count, period],
+    },
+    quote: {
+      title: t(
+        "طلب عرض فني ومالي",
+        "Request a technical and financial proposal",
+      ),
+      hint: t(
+        "اذكر نطاق العمل والمخرجات المتوقعة وآخر موعد لاستلام العرض.",
+        "Describe the scope, expected deliverables and proposal deadline.",
+      ),
+      fields: [
+        org,
+        {
+          key: "service",
+          label: t("نوع الخدمة", "Service"),
+          options: services,
+        },
+        period,
+      ],
+    },
+    partners: {
+      title: t("طلب شراكة وتعاون", "Partnership request"),
+      hint: t(
+        "ما هدف الشراكة؟ وما الدور المقترح لكل جهة؟",
+        "What is the aim of the partnership? What would each party contribute?",
+      ),
+      fields: [
+        org,
+        {
+          key: "area",
+          label: t("مجال التعاون", "Area of cooperation"),
+          options: services,
+        },
+      ],
+    },
+    students: {
+      title: t("طلب خدمة متدرب أو خريج", "Learner or alumni request"),
+      hint: t(
+        "حدّد ما تحتاجه ووقت التحاقك بالبرنامج، دون أرقام هوية أو بيانات شخصية.",
+        "State what you need and when you attended. Leave out personal data and ID numbers.",
+      ),
+      fields: [
+        {
+          key: "service",
+          label: t("الخدمة", "Service"),
+          options: t(
+            "استفسار تدريبي|طلب إفادة|طلب شهادة|تطوير مهارات",
+            "Training enquiry|Attendance letter|Certificate request|Skills development",
+          ).split("|"),
+        },
+        { key: "course", label: t("اسم البرنامج", "Programme name") },
+      ],
+    },
+  };
+}
+
+// Arabic-Indic and Persian numerals share their last hexadecimal digit.
+const digits = (value: string) =>
+  value.replace(/[٠-٩۰-۹]/g, (digit) => String(digit.charCodeAt(0) & 15));
+
+function validate(field: Field, raw: string, t: T) {
+  const value = digits(raw.trim());
+  if (!value)
+    return field.options
+      ? t("اختر من القائمة.", "Choose an option.")
+      : t("هذا الحقل مطلوب.", "This field is required.");
+  if (field.key === "name" && value.replace(/[^\p{L}]/gu, "").length < 3) {
+    return t(
+      "اكتب الاسم بثلاثة أحرف على الأقل.",
+      "Enter a name with at least three letters.",
+    );
+  }
+  if (
+    field.kind === "phone" &&
+    !/^\+?\d{7,15}$/.test(value.replace(/[\s()-]/g, ""))
+  ) {
+    return t(
+      "أدخل رقم هاتف من 7 إلى 15 رقمًا.",
+      "Enter a phone number with 7 to 15 digits.",
+    );
+  }
+  if (field.kind === "count" && (!/^\d+$/.test(value) || Number(value) < 1)) {
+    return t(
+      "أدخل عددًا صحيحًا أكبر من صفر.",
+      "Enter a whole number greater than zero.",
+    );
+  }
+  if (field.kind === "notes" && raw.length > 1500)
+    return t(
+      "اختصر التفاصيل إلى 1500 حرف.",
+      "Limit your notes to 1,500 characters.",
+    );
+  return "";
+}
+
+function RequestField({
+  field,
+  value,
+  change,
+  error,
+  announce,
+  wide,
+}: {
+  field: Field;
+  value: string;
+  change: (value: string) => void;
+  error: string;
+  announce: boolean;
+  wide: boolean;
+}) {
+  const { t } = useSite();
+  const { key, label, kind, options, placeholder } = field;
+  const Icon = key === "name" ? UserRound : kind === "phone" ? Phone : null;
+  const control = {
+    id: "field-" + key,
+    value,
+    required: true,
+    placeholder,
+    "aria-invalid": !!error,
+    "aria-describedby": error ? "error-" + key : undefined,
+    onChange: (
+      e: React.ChangeEvent<
+        HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+      >,
+    ) => change(e.target.value),
+  };
+  return (
+    <div className={wide ? "request-field full" : "request-field"}>
+      <div className="field-label">
+        <label htmlFor={control.id}>{label}</label>
+        {kind === "notes" && <small dir="ltr">{value.length} / 1500</small>}
+      </div>
+      <div className={Icon ? "field-control identified" : "field-control"}>
+        {Icon && <Icon size={17} aria-hidden />}
+        {options ? (
+          <>
+            <select {...control} title={value || undefined}>
+              <option value="" disabled>
+                {t("اختر من القائمة", "Choose an option")}
+              </option>
+              {options.map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+            <ChevronDown size={17} aria-hidden />
+          </>
+        ) : kind === "notes" ? (
+          <textarea {...control} maxLength={1500} rows={3} />
+        ) : (
+          <input
+            {...control}
+            type={kind === "phone" ? "tel" : "text"}
+            dir={kind === "phone" ? "ltr" : undefined}
+            inputMode={kind === "count" ? "numeric" : undefined}
+            maxLength={kind === "phone" ? 26 : kind === "count" ? 9 : 120}
+          />
+        )}
+      </div>
+      {error && (
+        <small
+          id={"error-" + key}
+          className="field-error"
+          role={announce ? "alert" : undefined}
+        >
+          <CircleAlert size={15} />
+          {error}
+        </small>
+      )}
+    </div>
+  );
+}
+
+type Receipt = { code: string; saved: boolean };
+
+function Confirmation({
+  receipt,
+  restart,
+}: {
+  receipt: Receipt;
+  restart: () => void;
+}) {
+  const { t, url, id } = useSite();
+  const [copyState, setCopyState] = useState<"ready" | "copied" | "manual">(
+    "ready",
+  );
+  const { code, saved } = receipt;
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopyState("copied");
+    } catch {
+      setCopyState("manual");
+    }
+  }
+  return (
+    <div className="result" role="status">
+      <CheckCircle2 size={42} />
+      <h3>{t("اكتمل الطلب التجريبي", "Demo request complete")}</h3>
+      <p>
+        {t(
+          "لم تُرسل بياناتك إلى الأكاديمية.",
+          "No details were sent to the Academy.",
+        )}
+      </p>
+      {saved ? (
+        <>
+          <div className="receipt">
+            <strong dir="ltr">{code}</strong>
+            <button type="button" onClick={copy}>
+              {copyState === "copied" ? (
+                <Check size={17} />
+              ) : (
+                <Copy size={17} />
+              )}
+              {copyState === "copied" && t("نُسخ الرقم", "Copied")}
+              {copyState === "manual" &&
+                t(
+                  "حدّد الرقم لنسخه يدويًا",
+                  "Select the code to copy it manually",
+                )}
+              {copyState === "ready" && t("نسخ الرقم", "Copy reference")}
+            </button>
+          </div>
+          <p>
+            {t(
+              "انسخ الرقم لمتابعة الطلب قبل إغلاق علامة التبويب هذه.",
+              "Copy this reference to track your demo request before closing this tab.",
+            )}
+          </p>
+          <a
+            className="button"
+            href={id === "students" ? "#tracking" : url("students#tracking")}
+          >
+            {t("متابعة الطلب", "Track request")}
+            <ArrowLeft size={18} />
+          </a>
+        </>
+      ) : (
+        <p>
+          {t(
+            "تعذّر حفظ رقم المتابعة لأن تخزين الجلسة غير متاح في المتصفح.",
+            "Tracking is unavailable because this browser disabled session storage.",
+          )}
+        </p>
+      )}
+      <button type="button" className="start-over" onClick={restart}>
+        <RotateCcw size={16} />
+        {t("طلب جديد", "New request")}
+      </button>
+    </div>
+  );
+}
+
 export function Form({
   initial = "general",
   plan = "",
@@ -12,127 +436,40 @@ export function Form({
   subject?: string;
   switchable?: boolean;
 }) {
-  const { t, data } = useSite();
+  const { t } = useSite();
+  const requests = useRequests();
   const [type, select] = useState(initial);
-  const [error, fail] = useState(""),
-    [ref, success] = useState("");
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [submitted, setSubmitted] = useState(false);
+  const [receipt, setReceipt] = useState<Receipt | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  const details = useRef<HTMLTextAreaElement>(null);
-  const previous = useRef("");
+  const previousPlan = useRef("");
+  function reset(type: string, keepContact = false) {
+    select(type);
+    setReceipt(null);
+    setSubmitted(false);
+    setAnswers((current): Record<string, string> =>
+      keepContact
+        ? { name: current.name ?? "", phone: current.phone ?? "" }
+        : { notes: plan },
+    );
+  }
   useEffect(() => {
-    if (!plan || !details.current) return;
-    const el = details.current;
-    const body = previous.current
-      ? el.value.replace(previous.current, "").trim()
-      : el.value.trim();
-    el.value = [body, plan].filter(Boolean).join("\n");
-    previous.current = plan;
-    el.removeAttribute("aria-invalid");
-    fail("");
-    box.current?.scrollIntoView();
+    if (!plan) return;
+    const old = previousPlan.current;
+    previousPlan.current = plan;
+    setReceipt(null);
+    setAnswers((current) => {
+      const notes = (current.notes ?? "").replace(old, "").trim();
+      return { ...current, notes: [notes, plan].filter(Boolean).join("\n") };
+    });
   }, [plan]);
-  const org = t("اسم الجهة", "Organisation"),
-    place = t("المنطقة المستهدفة", "Target area"),
-    count = t("عدد المشاركين", "Participants"),
-    time = t("الفترة المطلوبة", "Requested period");
-  type Field = [string, string[]?];
-  const services = data.services.map((s) => s.name);
-  const requests: Record<string, [string, ...Field[]]> = {
-    general: [
-      t("استفسار عام", "General enquiry"),
-      [t("موضوع الاستفسار", "Subject")],
-    ],
-    training: [
-      t("التسجيل في برنامج", "Course registration"),
-      [t("البرنامج", "Programme"), data.courses.map((x) => x.name)],
-      [
-        t("المستوى الحالي", "Current level"),
-        t("مبتدئ|متوسط|متقدم", "Beginner|Intermediate|Advanced").split("|"),
-      ],
-    ],
-    capacity: [
-      t("طلب برنامج تدريبي مخصص", "Custom training request"),
-      [org],
-      [t("مجال التدريب", "Training area")],
-      [place],
-      [count],
-    ],
-    vocational: [
-      t("طلب مشروع تدريب مهني", "Vocational project request"),
-      [org],
-      [place],
-      [count],
-      [t("الحرف المستهدفة", "Target trades")],
-    ],
-    consulting: [
-      t("طلب استشارة", "Consultation request"),
-      [org],
-      [
-        t("مجال الاستشارة", "Consulting area"),
-        t(
-          "التدريب|التطوير المؤسسي|تقييم الاحتياجات|تخطيط المشاريع",
-          "Training|Institutional development|Needs assessment|Project planning",
-        ).split("|"),
-      ],
-    ],
-    equipment: [
-      t("طلب تأجير معدات", "Equipment rental"),
-      [t("المعدات", "Equipment"), data.equipment.map((x) => x.name)],
-      [t("الكمية", "Quantity")],
-      [time],
-      [place],
-    ],
-    venues: [
-      t("طلب حجز قاعة", "Room booking"),
-      [t("نوع القاعة", "Room type"), data.venues.map((x) => x.name)],
-      [count],
-      [time],
-    ],
-    logistics: [
-      t("طلب خدمات لوجستية", "Logistics request"),
-      [org],
-      [place],
-      [t("الخدمة المطلوبة", "Service required")],
-      [time],
-    ],
-    centres: [
-      t("طلب تجهيز مركز تدريبي", "Training centre request"),
-      [org],
-      [place],
-      [count],
-      [time],
-    ],
-    quote: [
-      t("طلب عرض فني ومالي", "Request a technical and financial proposal"),
-      [org],
-      [t("نوع الخدمة", "Service"), services],
-      [time],
-    ],
-    partners: [
-      t("طلب شراكة وتعاون", "Partnership request"),
-      [org],
-      [t("مجال التعاون", "Area of cooperation"), services],
-    ],
-    students: [
-      t("طلب خدمة متدرب أو خريج", "Learner or alumni request"),
-      [
-        t("الخدمة", "Service"),
-        t(
-          "استفسار تدريبي|طلب إفادة|طلب شهادة|تطوير مهارات",
-          "Training enquiry|Attendance letter|Certificate request|Skills development",
-        ).split("|"),
-      ],
-      [t("اسم البرنامج", "Programme name")],
-    ],
-  };
   useEffect(() => {
     if (!switchable) return;
     function sync() {
       const key = location.hash.slice(1);
       if (Object.hasOwn(requests, key)) {
-        select(key);
-        success("");
-        fail("");
+        reset(key, true);
         box.current?.scrollIntoView();
       }
     }
@@ -140,131 +477,122 @@ export function Form({
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, [switchable]);
-  const [title, ...fields] = requests[type];
-  function scroll() {
-    box.current?.scrollIntoView({ block: "start" });
+
+  const request = requests[type];
+  const fields: Field[] = [
+    { key: "name", label: t("الاسم الكامل", "Full name") },
+    {
+      key: "phone",
+      label: t("رقم الهاتف", "Phone number"),
+      kind: "phone",
+      placeholder: "+967",
+    },
+    ...request.fields,
+    {
+      key: "notes",
+      label: t("تفاصيل الطلب", "Request details"),
+      kind: "notes",
+      placeholder: request.hint,
+    },
+  ];
+  const valueOf = (field: Field) =>
+    answers[field.key] ?? (field.options?.includes(subject) ? subject : "");
+  const errors = fields.map((field) => validate(field, valueOf(field), t));
+  const firstError = errors.findIndex(Boolean);
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setSubmitted(true);
+    if (firstError !== -1) {
+      document.getElementById("field-" + fields[firstError].key)?.focus();
+      return;
+    }
+    // The reference is the only value retained. No contact information leaves this form.
+    const code = "FLA-" + Math.floor(100000 + Math.random() * 900000);
+    let saved = false;
+    try {
+      sessionStorage.setItem(code, "demo");
+      saved = true;
+    } catch {}
+    setAnswers({});
+    setReceipt({ code, saved });
+    box.current?.focus({ preventScroll: true });
+    box.current?.scrollIntoView();
   }
   return (
-    <div ref={box} id="form" className="formbox">
-      <h3>{title}</h3>
-      <p className="note">
-        <ShieldCheck size={20} />
-        {t(
-          "نموذج تجريبي. استخدم بيانات افتراضية، فلن يُرسل الطلب إلى الأكاديمية.",
-          "Demo only. Use fictional details. No request will be sent to the Academy.",
-        )}
-      </p>
-      {ref ? (
-        <div className="result" role="status">
-          <CheckCircle2 />
-          <h3>{t("اكتمل الطلب التجريبي", "Demo request complete")}</h3>
-          <strong>{ref}</strong>
-          <p>
-            {t(
-              "يمكنك تجربة متابعة هذا الرقم من صفحة خدمات المتدربين في علامة التبويب نفسها.",
-              "Try tracking this reference on the learner services page in the same tab.",
-            )}
-          </p>
-          <button onClick={() => success("")} className="textlink">
-            {t("طلب جديد", "New request")}
-          </button>
+    <div ref={box} id="form" className="formbox" tabIndex={-1}>
+      <div
+        className={
+          "request-heading" + (switchable && !receipt ? " choose-type" : "")
+        }
+      >
+        <Orbit />
+        <div>
+          <span>
+            {switchable && !receipt
+              ? t("اختر نوع الطلب", "Choose request type")
+              : t("نموذج تجريبي", "Demo form")}
+          </span>
+          <h3>{request.title}</h3>
         </div>
+        {switchable && !receipt && (
+          <>
+            <ChevronDown size={20} aria-hidden />
+            <select
+              aria-label={t("نوع الطلب", "Request type")}
+              value={type}
+              onChange={(e) => {
+                const key = e.target.value;
+                reset(key, true);
+                window.history.replaceState(
+                  window.history.state,
+                  "",
+                  "#" + key,
+                );
+              }}
+            >
+              {Object.entries(requests).map(([k, v]) => (
+                <option value={k} key={k}>
+                  {v.title}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+      </div>
+      {receipt ? (
+        <Confirmation
+          receipt={receipt}
+          restart={() => {
+            reset(type);
+            box.current?.focus({ preventScroll: true });
+          }}
+        />
       ) : (
-        <form
-          key={type}
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            const fields = Array.from(
-              e.currentTarget.querySelectorAll<HTMLInputElement>(
-                "input,select,textarea",
-              ),
-            );
-            const invalid = fields.find(
-              (x) => !x.value.trim() || !x.validity.valid,
-            );
-            if (invalid) {
-              fail(
-                t(
-                  "يرجى مراجعة الحقل المحدد وإدخال قيمة صحيحة. يتطلب الهاتف من 7 إلى 15 رقمًا.",
-                  "Check the highlighted field. Use 7–15 digits for phone numbers.",
-                ),
-              );
-              invalid.focus();
-              invalid.setAttribute("aria-invalid", "true");
-              return;
-            }
-            const code = "FLA-" + Math.floor(100000 + Math.random() * 900000);
-            try {
-              sessionStorage.setItem(code, "demo");
-            } catch {}
-            success(code);
-            scroll();
-          }}
-          onChange={(e) => {
-            fail("");
-            e.target.removeAttribute("aria-invalid");
-          }}
-        >
-          {switchable && (
-            <label className="wide">
-              {t("نوع الطلب", "Request type")}
-              <select value={type} onChange={(e) => select(e.target.value)}>
-                {Object.entries(requests).map(([k, [v]]) => (
-                  <option value={k} key={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <label>
-            {t("الاسم الكامل", "Full name")}
-            <input required minLength={3} maxLength={90} autoComplete="off" />
-          </label>
-          <label>
-            {t("رقم الهاتف", "Phone number")}
-            <input
-              type="tel"
-              pattern="[+]?[0-9٠-٩]{7,15}"
-              required
-              dir="ltr"
-              placeholder="+967"
-              autoComplete="off"
+        <form autoComplete="off" noValidate onSubmit={submit}>
+          <div className="form-privacy full">
+            <ShieldCheck size={20} />
+            {t(
+              "للتجربة فقط. استخدم بيانات افتراضية، فالطلب لن يُرسل إلى الأكاديمية.",
+              "Demo only. Use fictional details. No request will be sent to the Academy.",
+            )}
+          </div>
+          {fields.map((field, i) => (
+            <RequestField
+              key={field.key}
+              field={field}
+              value={valueOf(field)}
+              change={(value) =>
+                setAnswers((old) => ({ ...old, [field.key]: value }))
+              }
+              error={submitted ? errors[i] : ""}
+              announce={i === firstError}
+              wide={
+                field.kind === "notes" ||
+                (i === fields.length - 2 && i % 2 === 0)
+              }
             />
-          </label>
-          {fields.map(([name, options]) => (
-            <label key={name} className={fields.length === 1 ? "wide" : ""}>
-              {name}
-              {options ? (
-                <select
-                  required
-                  defaultValue={options.includes(subject) ? subject : ""}
-                >
-                  <option value="" disabled>
-                    {t("اختر من القائمة", "Choose")}
-                  </option>
-                  {options.map((x) => (
-                    <option key={x}>{x}</option>
-                  ))}
-                </select>
-              ) : name === count || name === t("الكمية", "Quantity") ? (
-                <input type="number" min="1" required />
-              ) : (
-                <input required maxLength={120} />
-              )}
-            </label>
           ))}
-          <label className="wide">
-            {t("تفاصيل الطلب", "Request details")}
-            <textarea ref={details} required maxLength={1500} rows={3} />
-          </label>
-          {error && (
-            <strong className="wide text-red-800" role="alert">
-              {error}
-            </strong>
-          )}
-          <button className="button wide">
+          <button type="submit" className="button full">
             {t("تقديم طلب تجريبي", "Submit demo request")}
             <ArrowLeft size={18} />
           </button>
@@ -273,43 +601,87 @@ export function Form({
     </div>
   );
 }
+
 export function Track() {
   const { t } = useSite();
-  const [status, set] = useState("");
+  const [status, set] = useState<
+    "found" | "missing" | "invalid" | "unavailable" | ""
+  >("");
   return (
-    <div className="tracker">
+    <div className="tracker" id="tracking">
       <h3>{t("متابعة طلب تجريبي", "Track a demo request")}</h3>
+      <label htmlFor="demo-reference">
+        {t(
+          "أدخل رقم الطلب الذي حصلت عليه في علامة التبويب هذه.",
+          "Enter the reference created in this tab.",
+        )}
+      </label>
       <form
+        noValidate
+        autoComplete="off"
         onSubmit={(e) => {
           e.preventDefault();
           const input = e.currentTarget.querySelector("input")!;
+          const code = digits(input.value.trim().toUpperCase());
+          if (!/^FLA-\d{6}$/.test(code)) {
+            set("invalid");
+            input.focus();
+            return;
+          }
           try {
-            set(
-              sessionStorage.getItem(input.value.trim().toUpperCase()) ===
-                "demo"
-                ? t(
-                    "اكتمل النموذج محليًا ولم يُرسل.",
-                    "Form completed locally. No request sent.",
-                  )
-                : t(
-                    "لم نجد طلبًا بهذا الرقم في علامة التبويب الحالية.",
-                    "No matching reference in this tab.",
-                  ),
-            );
+            set(sessionStorage.getItem(code) === "demo" ? "found" : "missing");
           } catch {
-            set(t("التخزين غير متاح", "Storage unavailable"));
+            set("unavailable");
           }
         }}
       >
         <input
-          aria-label={t("رقم الطلب", "Reference")}
+          id="demo-reference"
           required
           placeholder="FLA-123456"
           dir="ltr"
+          onChange={() => set("")}
+          maxLength={16}
+          aria-invalid={status === "missing" || status === "invalid"}
+          aria-describedby="tracking-message"
         />
-        <button className="button">{t("متابعة", "Track")}</button>
+        <button className="button">
+          <Search size={17} />
+          {t("متابعة", "Track")}
+        </button>
       </form>
-      <p role="status">{status}</p>
+      <p role="status" className={status} id="tracking-message">
+        {status === "invalid" && (
+          <>
+            <CircleAlert size={18} />
+            {t("أدخل رقمًا بصيغة", "Enter a code in this format")}{" "}
+            <bdi dir="ltr">FLA-123456</bdi>
+          </>
+        )}
+        {status === "found" && (
+          <>
+            <CheckCircle2 size={18} />
+            {t(
+              "اكتمل النموذج محليًا ولم يُرسل.",
+              "Form completed locally. No request was sent.",
+            )}
+          </>
+        )}
+        {status === "missing" && (
+          <>
+            <CircleAlert size={18} />
+            {t(
+              "لم نجد طلبًا بهذا الرقم في علامة التبويب الحالية.",
+              "No matching reference in this tab.",
+            )}
+          </>
+        )}
+        {status === "unavailable" &&
+          t(
+            "تخزين الجلسة غير متاح في المتصفح.",
+            "Session storage is unavailable in this browser.",
+          )}
+      </p>
     </div>
   );
 }

@@ -18,7 +18,10 @@ import {
   X,
   Expand,
   Plus,
-  UserRound,
+  ChevronDown,
+  MonitorPlay,
+  GraduationCap,
+  SearchX,
   Check,
   Share2,
 } from "lucide-react";
@@ -133,37 +136,54 @@ export function ContactInfo() {
   );
 }
 export function CardList({ entries }: { entries: Entry[] }) {
-  const { url, t } = useSite();
+  const { url, t, data } = useSite();
   return (
     <div className="cards">
-      {entries.map((x) => (
-        <article key={x.id} className="card">
-          <a href={url(x.id)}>
-            <div className="cover">
-              {x.group === "experts" ? (
-                <UserRound size={68} />
-              ) : (
-                <img loading="lazy" src={photo(x.img)} alt="" />
-              )}
-              {(x.mode || x.group === "experts") && (
-                <small>{x.mode || t("ملف تجريبي", "Sample profile")}</small>
-              )}
+      {entries.map((x) => {
+        const expert = x.group === "experts";
+        const news = x.group === "news";
+        const label = expert ? t("ملف توضيحي", "Sample profile") : x.mode;
+        const LabelIcon = x.mode === data.online ? MonitorPlay : GraduationCap;
+        const meta = [x.category !== x.name && !expert && x.category, x.kind, x.date].filter(Boolean);
+        return (
+          <article key={x.id} className={"card card-" + x.group}>
+            <a href={url(x.id)} className="card-main">
+              <div className="cover">
+                <img loading="lazy" decoding="async" src={photo(x.img)} alt="" />
+                {label && <small><LabelIcon size={16} />{label}</small>}
+              </div>
+              <div className="card-body">
+                {meta.length > 0 && (
+                  <div className="meta">
+                    {meta.map((item) => <span key={String(item)}>{item}</span>)}
+                  </div>
+                )}
+                <h3>{x.name}</h3>
+                <p>{x.intro}</p>
+              </div>
+            </a>
+            <div className="card-foot">
+              <TextLink path={x.id}>
+                {news ? t("اقرأ المقال", "Read article")
+                  : expert ? t("عرض التخصص", "Explore field")
+                  : t("عرض التفاصيل", "View details")}
+              </TextLink>
+              {x.status && <a href={url(x.id + "#form")} aria-label={x.status + " – " + x.name}>{x.status}</a>}
             </div>
-            <div className="meta">
-              {[x.category, x.kind, x.date].filter(Boolean).join(" · ")}
-            </div>
-            <h3>{x.name}</h3>
-            <p>{x.intro}</p>
-          </a>
-          <div className="card-foot">
-            <TextLink path={x.id}>{t("عرض التفاصيل", "View details")}</TextLink>
-            {x.status && <a href={url(x.id + "#form")}>{x.status}</a>}
-          </div>
-        </article>
-      ))}
+          </article>
+        );
+      })}
     </div>
   );
 }
+
+export function searchKey(value: string) {
+  return value.toLowerCase().normalize("NFKD")
+    .replace(/[\u064b-\u065fـ]/g, "")
+    .replace(/ى/g,"ي").replace(/ة/g,"ه")
+    .trim().replace(/\s+/g, " ");
+}
+
 export function Directory({
   entries,
   project = false,
@@ -172,47 +192,39 @@ export function Directory({
   project?: boolean;
 }) {
   const { t } = useSite();
-  const [q, query] = useState(""),
-    [filters, filter] = useState<Record<string, string>>({});
-  const normalize = (x: string) =>
-    x
-      .toLowerCase()
-      .replace(/[أإآ]/g, "ا")
-      .replace(/[\u064b-\u065fـ]/g, "")
-      .trim();
-  const choices: Record<string, string> = {
+  const [q, query] = useState("");
+  const [filters, filter] = useState<Record<string, string>>({});
+  const choices: Record<string, string> = project ? {
+    field: t("كل المجالات", "All fields"),
+    area: t("كل المحافظات", "All governorates"),
+  } : {
     category: t("كل المجالات", "All categories"),
     kind: t("نوع البرنامج", "Programme type"),
     status: t("حالة التسجيل", "Registration status"),
     mode: t("آلية التدريب", "Delivery"),
   };
-  if (project) choices.area = t("كل المحافظات", "All governorates");
-  function values(e: Entry, k: string) {
-    return k === "area"
-      ? regions(t)
-      : project
-        ? e.items
-        : [String(e[k as keyof Entry] || "")];
+  function values(e: Entry, key: string) {
+    if (key === "area") return regions(t);
+    if (key === "field") return e.items;
+    return [String(e[key as keyof Entry] || "")];
   }
-  const list = entries.filter(
-    (e) =>
-      normalize(
-        [
-          e.name,
-          e.category,
-          e.intro,
-          ...e.items,
-          ...(project ? regions(t) : []),
-        ].join(" "),
-      ).includes(normalize(q)) &&
-      Object.entries(filters).every(([k, v]) => !v || values(e, k).includes(v)),
-  );
+  const words = searchKey(q).split(" ");
+  const list = entries.filter((e) => {
+    const haystack = searchKey([
+      e.name, e.category, e.intro, e.kind, e.mode, e.img, ...e.items,
+      ...(project ? regions(t) : []),
+    ].join(" "));
+    return words.every((word) => haystack.includes(word)) &&
+      Object.entries(filters).every(([k, v]) => !v || values(e, k).includes(v));
+  });
+  const active = q || Object.values(filters).some(Boolean);
   return (
     <>
-      <div className="filters">
+      <div className="filters" role="search">
         <label>
-          <Search size={19} />
+          <Search size={20} />
           <input
+            type="search"
             aria-label={t("بحث", "Search")}
             placeholder={t("ابحث بالاسم أو المجال", "Search by name or field")}
             value={q}
@@ -223,11 +235,10 @@ export function Directory({
           const options = Array.from(
             new Set(entries.flatMap((x) => values(x, k))),
           ).filter(Boolean);
-          return (
-            options.length > 1 && (
+          return options.length > 1 && (
+            <div className="filter-option" key={k}>
               <select
                 aria-label={label}
-                key={k}
                 value={filters[k] || ""}
                 onChange={(e) => filter({ ...filters, [k]: e.target.value })}
               >
@@ -236,13 +247,14 @@ export function Directory({
                   <option key={x}>{x}</option>
                 ))}
               </select>
-            )
+              <ChevronDown size={16} />
+            </div>
           );
         })}
       </div>
-      {(q || Object.values(filters).some(Boolean)) && (
-        <div className="flex items-center gap-6 mb-8">
-          <strong aria-live="polite">
+      {active && (
+        <div className="filter-feedback">
+          <strong role="status">
             {t("عدد النتائج", "Results")} ({list.length})
           </strong>
           <button
@@ -258,17 +270,16 @@ export function Directory({
         </div>
       )}
       {!list.length ? (
-        <p>
-          {t(
-            "لم نجد نتائج مطابقة. جرّب كلمة أخرى أو غيّر خيارات البحث.",
-            "No matches. Try a different term or filter.",
-          )}
-        </p>
+        <div className="directory-empty">
+          <SearchX size={34} />
+          <h3>{t("لم نجد نتائج مطابقة", "No matching results")}</h3>
+          <p>{t("جرّب كلمة أخرى أو غيّر خيارات البحث.", "Try a different term or filter.")}</p>
+        </div>
       ) : project ? (
         <Intro
           img={list[0].img}
           title={list[0].name}
-          label="2023"
+          label={list[0].date ?? list[0].category}
           body={list[0].intro}
         >
           <TextLink path={list[0].id}>
@@ -281,31 +292,44 @@ export function Directory({
     </>
   );
 }
+
 export function ServiceList() {
   const { data, url } = useSite();
   const [index, choose] = useState(0);
+  const current = data.services[index];
   return (
     <div className="split service-list">
-      <div>
+      <div className="service-index">
         {data.services.map((s, i) => (
           <a
             key={s.id}
             href={url(s.id)}
+            data-preview={index === i}
             onMouseEnter={() => choose(i)}
             onFocus={() => choose(i)}
           >
-            <small>{number(i + 1)}</small>
+            <small aria-hidden="true">{number(i + 1)}</small>
             {s.name}
-            <ArrowUpLeft size={20} />
+            <ArrowUpLeft size={21} />
           </a>
         ))}
       </div>
-      <img
-        className="fade"
-        key={index}
-        src={photo(data.services[index].img)}
-        alt=""
-      />
+      <figure className="service-preview">
+        {data.services.map((s, i) => (
+          <img
+            key={s.id}
+            loading="lazy"
+            decoding="async"
+            src={photo(s.img)}
+            data-preview={index === i}
+            alt=""
+          />
+        ))}
+        <figcaption className="fade" key={index}>
+          <strong>{current.name}</strong>
+          <p>{current.intro}</p>
+        </figcaption>
+      </figure>
     </div>
   );
 }
@@ -419,22 +443,52 @@ export function Impact() {
 }
 export function Steps({ items }: { items: string[] }) {
   return (
-    <ol className="steps">
+    <ol className="steps" role="list">
       {items.map((x, i) => (
         <li key={x}>
-          <b>{number(i + 1)}</b>
-          {x}
+          <b aria-hidden="true">{number(i + 1)}</b>
+          <span>{x}</span>
         </li>
       ))}
     </ol>
   );
 }
+
 export function Gallery({ images }: { images: string[] }) {
   const { t } = useSite();
-  const [i, set] = useState(0),
-    dialog = useRef<HTMLDialogElement>(null);
+  const [i, set] = useState(0);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const startX = useRef(0);
+  const captions: Record<string, string> = {
+    welding: t("التدريب على اللحام", "Welding practice"),
+    business: t("ريادة الأعمال", "Entrepreneurship"),
+    sewing: t("مهارات الخياطة", "Sewing skills"),
+    hall: t("قاعة تدريب", "Training room"),
+    board: t("قاعة اجتماعات", "Meeting room"),
+    projector: t("معدات العرض", "Presentation equipment"),
+    audio: t("تجهيزات الصوت", "Audio equipment"),
+    field: t("التدريب الميداني", "Field training"),
+    chairs: t("تجهيز القاعات", "Room preparation"),
+    lab: t("معمل حاسوب", "Computer lab"),
+    warehouse: t("التخزين", "Storage"),
+    trucks: t("النقل", "Transport"),
+    tools: t("أدوات العمل", "Workshop tools"),
+    laptop: t("العمل على الحاسوب", "Laptop work"),
+    speaking: t("مهارات التحدث", "Speaking skills"),
+    online: t("التعلّم عن بُعد", "Online learning"),
+    english: t("اللغة الإنجليزية", "English lessons"),
+    excel: t("تحليل البيانات", "Data analysis"),
+    planning: t("التخطيط", "Planning"),
+    accounts: t("المحاسبة", "Accounting"),
+    class: t("التدريب في القاعة", "Classroom training"),
+    team: t("عمل الفريق", "Teamwork"),
+    meeting: t("جلسة عمل", "Working session"),
+    strategy: t("التخطيط الاستراتيجي", "Strategic planning"),
+  };
+  const move = (offset: number) =>
+    set((n) => (n + offset + images.length) % images.length);
   return (
-    <div>
+    <div className="image-set">
       <div className="gallery">
         {images.map((x, n) => (
           <button
@@ -443,36 +497,46 @@ export function Gallery({ images }: { images: string[] }) {
               set(n);
               dialog.current?.showModal();
             }}
-            aria-label={t("تكبير الصورة", "Enlarge image") + " " + (n + 1)}
+            aria-label={[t("تكبير الصورة", "Enlarge image"), n+1, captions[x]].join(" ")}
           >
             <img loading="lazy" alt="" src={photo(x)} />
-            <Expand />
+            <Expand size={17} />
           </button>
         ))}
       </div>
-      <small>
-        {t("مشاهد توضيحية غير توثيقية", "Illustrative scenes only")}
-      </small>
-      <dialog ref={dialog} aria-label={t("معرض الصور", "Gallery")}>
-        <img src={photo(images[i])} alt="" />
-        <div className="flex justify-between items-center p-4" dir="ltr">
-          <button
-            aria-label={t("السابق", "Previous")}
-            onClick={() => set((i + images.length - 1) % images.length)}
-          >
+      <small>{t("صور توضيحية", "Illustrative images")}</small>
+      <dialog
+        ref={dialog}
+        className="lightbox"
+        aria-label={t("معرض الصور", "Gallery")}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) dialog.current?.close();
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowRight") move(1);
+          if (event.key === "ArrowLeft") move(-1);
+        }}
+      >
+        <img
+          key={images[i]}
+          src={photo(images[i])}
+          loading="lazy"
+          alt={captions[images[i]] || t("صورة توضيحية", "Illustration")}
+          onTouchStart={(event) => { startX.current = event.touches[0].clientX; }}
+          onTouchEnd={(event) => {
+            const dx = event.changedTouches[0].clientX - startX.current;
+            if (Math.abs(dx) > 55) move(dx < 0 ? 1 : -1);
+          }}
+        />
+        <div className="lightbox-bar" dir="ltr">
+          <button aria-label={t("السابق", "Previous")} onClick={() => move(-1)}>
             <ChevronLeft />
           </button>
-          {i + 1} / {images.length}
-          <button
-            aria-label={t("التالي", "Next")}
-            onClick={() => set((i + 1) % images.length)}
-          >
+          <span role="status">{number(i+1)} / {number(images.length)}</span>
+          <button aria-label={t("التالي", "Next")} onClick={() => move(1)}>
             <ChevronRight />
           </button>
-          <button
-            aria-label={t("إغلاق", "Close")}
-            onClick={() => dialog.current?.close()}
-          >
+          <button aria-label={t("إغلاق", "Close")} onClick={() => dialog.current?.close()}>
             <X />
           </button>
         </div>
@@ -480,20 +544,27 @@ export function Gallery({ images }: { images: string[] }) {
     </div>
   );
 }
+
 export function FAQ({ items }: { items: string[][] }) {
   const { t } = useSite();
   return (
-    <Section title={t("الأسئلة الشائعة", "Frequently asked questions")}>
+    <Section>
       <div className="faq">
-        {items.map(([q, a]) => (
-          <details key={q}>
-            <summary>
-              {q}
-              <Plus size={19} />
-            </summary>
-            <p>{a}</p>
-          </details>
-        ))}
+        <div>
+          <h2>{t("الأسئلة الشائعة", "Frequently asked questions")}</h2>
+          <TextLink path="contact">{t("اطرح سؤالك", "Ask a question")}</TextLink>
+        </div>
+        <div>
+          {items.map(([q, a]) => (
+            <details key={q}>
+              <summary>
+                {q}
+                <Plus size={19} />
+              </summary>
+              <p>{a}</p>
+            </details>
+          ))}
+        </div>
       </div>
     </Section>
   );

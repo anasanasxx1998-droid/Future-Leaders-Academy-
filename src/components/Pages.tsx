@@ -1,7 +1,21 @@
 import { useState, type ReactNode } from "react";
-import { ChevronLeft, UserRound, ExternalLink } from "lucide-react";
+import {
+  ChevronLeft,
+  ExternalLink,
+  ArrowUpLeft,
+  Compass,
+  Flag,
+  Layers3,
+  UsersRound,
+  ClipboardList,
+  LibraryBig,
+  MapPin,
+  GraduationCap,
+} from "lucide-react";
 import { platformUrl, regions, type Entry } from "@/data/catalog";
-import { photo } from "./shared";
+import { number, photo } from "./shared";
+import { ArticleExercise } from "./ArticleExercise";
+import { Orbit } from "./Orbit";
 import { CentrePlanner } from "./CentrePlanner";
 import { Form, Track } from "./Forms";
 import {
@@ -21,6 +35,25 @@ import {
   Share,
 } from "./ui";
 
+function Breadcrumb() {
+  const { id, titles, url } = useSite();
+  const group = id.split("/")[0];
+  const parent = ["equipment", "venues"].includes(group)
+    ? "services/" + group
+    : group;
+  return (
+    <div className="folio-crumb">
+      <a href={url()}>{titles[""]}</a>
+      <ChevronLeft size={15} />
+      {id === parent ? (
+        <span>{titles[id]}</span>
+      ) : (
+        <a href={url(parent)}>{titles[parent]}</a>
+      )}
+    </div>
+  );
+}
+
 function Mast({
   img,
   desc,
@@ -32,48 +65,164 @@ function Mast({
   children?: ReactNode;
   label?: string;
 }) {
-  const { id, titles, url } = useSite();
-  const group = id.split("/")[0];
-  const parent = ["equipment", "venues"].includes(group)
-    ? "services/" + group
-    : group;
+  const { id, titles, address } = useSite();
+  const [group, detail] = id.split("/");
+  const wide = img === "team" || img === "solar";
+  const mosaic =
+    id === "training" || id === "about" || (group === "projects" && detail);
+  const reading = group === "news";
+  const study = group === "training" && detail;
+  const dark =
+    wide || ["about", "services", "projects", "partners"].includes(group);
+  const mode = wide
+    ? "wide"
+    : mosaic
+      ? "mosaic"
+      : reading
+        ? "story"
+        : study
+          ? "study"
+          : dark
+            ? "service"
+            : "simple";
+  const pair =
+    id === "training"
+      ? ["english", "lab"]
+      : id === "about"
+        ? ["class", "strategy"]
+        : ["sewing", "tools"];
   return (
-    <section className={"mast mast-" + group}>
-      <div className="wrap split">
-        <div>
-          <div className="crumb">
-            <a href={url()}>{titles[""]}</a>
-            <ChevronLeft size={15} />
-            {id !== parent ? (
-              <a href={url(parent)}>{titles[parent]}</a>
-            ) : (
-              titles[id]
-            )}
-          </div>
+    <section
+      className={"mast folio-hero folio-" + mode + (dark ? " folio-night" : "")}
+    >
+      {!wide && !reading && (
+        <div className="folio-orbit">
+          <Orbit />
+        </div>
+      )}
+      <div className="wrap folio-grid">
+        <div className="folio-copy">
+          <Breadcrumb />
           {label && <div className="eyebrow">{label}</div>}
           <h1>{titles[id]}</h1>
           <p>{desc}</p>
           {children}
+          {id === "about" && (
+            <span className="folio-location">
+              <MapPin size={18} />
+              {address}
+            </span>
+          )}
         </div>
-        {group === "experts" && id !== group ? (
-          <div className="avatar">
-            <UserRound size={120} />
-          </div>
-        ) : (
-          <img
-            fetchPriority="high"
-            className={"mast-photo " + img}
-            src={photo(img)}
-            alt=""
-          />
-        )}
+        <div className="folio-art" aria-hidden="true">
+          <img fetchPriority="high" src={photo(img)} alt="" />
+          {mosaic &&
+            pair.map((key) => <img key={key} src={photo(key)} alt="" />)}
+        </div>
       </div>
     </section>
   );
 }
+
+function Pathways({ links }: { links: string[][] }) {
+  const { url, titles } = useSite();
+  return (
+    <div className="folio-paths">
+      {links.map(([path, subtitle, title], i) => (
+        <a href={path.startsWith("#") ? path : url(path)} key={path}>
+          <span>{number(i + 1)}</span>
+          <div>
+            <h3>{title || titles[path]}</h3>
+            <p>{subtitle}</p>
+          </div>
+          <ArrowUpLeft size={23} />
+        </a>
+      ))}
+    </div>
+  );
+}
+
+function Scope({ service }: { service: string }) {
+  const { t } = useSite();
+  const questions: Record<string, string[]> = {
+    capacity: [
+      t(
+        "ما المهمة التي تواجه فيها الفرق صعوبة؟",
+        "Which task is difficult for the team?",
+      ),
+      t(
+        "أرسل مثالًا على مهمة متكررة، مثل إعداد تقرير شهري. حدّد ما يتأخر أو يكثر فيه الخطأ، ومن يراجع النتيجة. يمكن استخدام المهمة نفسها لقياس التقدّم بعد الورشة.",
+        "Describe a recurring task, such as preparing monthly reports. Identify delays, common errors and who checks the result. The same task can serve as a benchmark after the workshop.",
+      ),
+    ],
+    vocational: [
+      t(
+        "ما الحرفة التي يحتاجها السوق المحلي؟",
+        "Which trade is in demand locally?",
+      ),
+      t(
+        "حدّد المنطقة والفئة المستهدفة، واذكر أمثلة من الطلب على المنتجات أو خدمات الصيانة في المنطقة. راجع مع فريقك إمكان الوصول إلى الأدوات والخامات بعد التدريب.",
+        "Name the area and target group. Give examples of local demand for products or repairs. Consider whether participants can access tools and materials after training.",
+      ),
+    ],
+    consulting: [
+      t(
+        "ما القرار الذي ستتخذه بناءً على الاستشارة؟",
+        "Which decision will the advice inform?",
+      ),
+      t(
+        "صف ما جُرّب حتى الآن ومَن سيستخدم التوصيات. حدّد المخرج المناسب للقرار، مثل تشخيص فجوات الأداء أو تصميم خطة تدريب أو مراجعة مؤشرات مشروع.",
+        "Describe what you have tried and who will act on the advice. Choose a useful output such as a skills gap assessment, a training plan or a review of project indicators.",
+      ),
+    ],
+    equipment: [
+      t("ما الذي يحتاجه كل مشارك؟", "What does each participant need?"),
+      t(
+        "فرّق بين الأدوات الفردية والمعدات المشتركة. أضف العدد ومدة الاستخدام ومكان التسليم، واذكر إن كنت تحتاج إلى تركيب أو دعم فني في الموقع.",
+        "Separate individual tools from shared equipment. Include quantities, rental period and delivery location, and mention any installation or on-site support needs.",
+      ),
+    ],
+    venues: [
+      t(
+        "كيف سيتحرك المشاركون أثناء الجلسة؟",
+        "How will participants use the room?",
+      ),
+      t(
+        "اذكر عدد الحضور وتوقيت الجلسات. وضّح إن كان النشاط يحتاج إلى طاولات عمل جماعية أو ترتيب صفّي، وأضف متطلبات الوصول والعرض والاتصال.",
+        "Include attendance and session times. Specify whether you need group tables or classroom rows, and add access, projection and internet requirements.",
+      ),
+    ],
+    logistics: [
+      t("ماذا يجب أن يصل، ومتى؟", "What needs to arrive, and when?"),
+      t(
+        "قسّم احتياجاتك بحسب الموقع واليوم. اذكر نقطة الاستلام والجهة المسؤولة عنه، وبيّن المواد التي تحتاج إلى تخزين أو إعادة نقل بعد الفعالية.",
+        "Group supplies by location and date. Include the handover point, responsible team and anything requiring storage or return transport after the event.",
+      ),
+    ],
+    centres: [
+      t("أين يتجمّع المتدربون؟", "Where are learners based?"),
+      t(
+        "حدّد المديرية وأقرب موقع يسهل الوصول إليه وعدد المتدربين في كل فترة. تُدرس إمكانية تشغيل المركز وفق سلامة الموقع وتوفر الكهرباء والاتصال وطبيعة الأنشطة.",
+        "Specify the district, a convenient site and group size per shift. Feasibility depends on safe access, power, connectivity and planned activities.",
+      ),
+    ],
+  };
+  const [heading, body] = questions[service] || [];
+  return heading ? (
+    <div className="folio-scope">
+      <ClipboardList size={32} />
+      <div>
+        <span>{t("عند إعداد طلبك", "Preparing your brief")}</span>
+        <h3>{heading}</h3>
+        <p>{body}</p>
+      </div>
+    </div>
+  ) : null;
+}
+
 function FieldList({ rows }: { rows: string[][] }) {
   return (
-    <dl>
+    <dl className="folio-fields">
       {rows.map(([k, v]) => (
         <div key={k}>
           <dt>{k}</dt>
@@ -97,14 +246,14 @@ function Source() {
   return (
     <aside className="source">
       {t(
-        "المصدر هو ملخص مشروع 2023 الوارد في ملف الأكاديمية المقدّم للتصميم. تبقى الجهة المنفذة وأسماء الشركاء وتفاصيل الأنشطة قيد التحقق من المصادر الأصلية.",
-        "Source is the 2023 project summary provided in the design brief. Delivery roles, partners and activity details await verification against original reports.",
+        "المصدر ملخص مشروع المساعدات الغذائية مقابل التدريب لعام 2023. تخص الأرقام هذا المشروع وحده. لم تُعتمد أسماء الجهات المشاركة للنشر.",
+        "Figures are from the 2023 Food Assistance for Training project summary and refer only to this project. Participating organisations have yet to be confirmed for publication.",
       )}
     </aside>
   );
 }
 function Detail({ entry: x }: { entry: Entry }) {
-  const { t, data, id, titles, url } = useSite();
+  const { t, data, id, titles } = useSite();
   const { group: g, items, img } = x;
   const [plan, setPlan] = useState("");
   const course = g === "training",
@@ -166,6 +315,7 @@ function Detail({ entry: x }: { entry: Entry }) {
       "Create a list of training priorities based on workplace evidence.",
     ),
   };
+  const reading = data.articles.find((story) => story.target === x.id);
   const firstThree = data.courses.slice(0, 3).includes(x);
   const related =
     g === "services"
@@ -179,7 +329,19 @@ function Detail({ entry: x }: { entry: Entry }) {
               ].includes(s.id)
             : true,
         )
-      : data.all.filter((y) => y.group === g);
+      : course
+        ? data.courses
+            .filter((y) => y !== x)
+            .sort((a, b) => {
+              function match(y: Entry) {
+                return (
+                  Number(y.category === x.category) * 2 +
+                  Number(y.mode === x.mode)
+                );
+              }
+              return match(b) - match(a);
+            })
+        : data.all.filter((y) => y.group === g);
   const target = t("الفئة المستهدفة", "Who it is for");
   const photos: Record<string, string[]> = {
     vocational: ["welding", "business", "sewing"],
@@ -191,51 +353,52 @@ function Detail({ entry: x }: { entry: Entry }) {
     centres: ["field", "chairs", "lab"],
     logistics: ["warehouse", "trucks", "tools"],
   };
-  if (g === "news")
+  if (g === "news") {
+    const other: Record<string, string[]> = {
+      welding: ["tools", "sewing"],
+      online: ["english", "speaking"],
+      excel: ["lab", "planning"],
+      accounts: ["online", "english"],
+      laptop: ["accounts", "planning"],
+      sewing: ["business", "tools"],
+      meeting: ["strategy", "class"],
+    };
     return (
       <>
         <Mast img={img} desc={x.intro} label={x.category}>
-          <span>
+          <div className="folio-dateline">
             {x.date ||
               t("تاريخ النشر غير متاح", "Publication date unavailable")}
-          </span>
-        </Mast>
-        <article className="reading wrap">
-          {items.map((p) => (
-            <p key={p}>{p}</p>
-          ))}
-          {img === "welding" ? (
-            <Source />
-          ) : (
-            <aside className="source">
-              {t(
-                "إعداد تحريري للنموذج استنادًا إلى إعلانات البرامج المرفقة.",
-                "Editorial content for this preview based on supplied course announcements.",
-              )}
-            </aside>
-          )}
-          <div className="flex justify-between gap-5 flex-wrap">
-            <TextLink path={x.target} />
             <Share />
           </div>
-          <Gallery
-            images={[
-              img,
-              (
-                {
-                  welding: "tools",
-                  online: "english",
-                  excel: "planning",
-                  accounts: "online",
-                } as Record<string, string>
-              )[img],
-              "class",
-            ]}
-          />
+        </Mast>
+        <article className="folio-article wrap">
+          <div>
+            {items.map((p) => (
+              <p key={p}>{p}</p>
+            ))}
+            <ArticleExercise />
+            {img === "welding" ? (
+              <Source />
+            ) : ["online", "excel", "accounts"].includes(img) ? (
+              <aside className="source">
+                {t(
+                  "استنادًا إلى إعلانات البرامج التدريبية للأكاديمية.",
+                  "Based on the Academy’s course announcements.",
+                )}
+              </aside>
+            ) : null}
+          </div>
+          <aside>
+            <div className="eyebrow">{t("للاستزادة", "Further reading")}</div>
+            <TextLink path={x.target} />
+            <Gallery images={[img, ...(other[img] || ["class", "lab"])]} />
+          </aside>
         </article>
         <More entries={related} title={t("اقرأ أيضًا", "More stories")} />
       </>
     );
+  }
   return (
     <>
       <Mast
@@ -245,7 +408,7 @@ function Detail({ entry: x }: { entry: Entry }) {
           demo
             ? t("نموذج توضيحي", "Illustrative example")
             : project
-              ? "2023"
+              ? x.category + " · 2023"
               : course
                 ? [x.mode, x.kind].join(" · ")
                 : undefined
@@ -254,18 +417,32 @@ function Detail({ entry: x }: { entry: Entry }) {
         {!expert && (
           <div className="buttons">
             <Button path="#form">{ask[type]}</Button>
-            {!course && (
-              <Button secondary path="request#quote">
-                {t("اطلب عرض سعر", "Request quote")}
+            {course && (
+              <a href="#curriculum" className="folio-syllabus">
+                {t("محاور البرنامج", "Course outline")} <LibraryBig size={19} />
+              </a>
+            )}
+            {type === "centres" ? (
+              <Button secondary path="#planner">
+                {t("خطّط مساحتك", "Plan your space")}
               </Button>
+            ) : (
+              !course && (
+                <Button secondary path="request#quote">
+                  {t("اطلب عرض سعر", "Request quote")}
+                </Button>
+              )
             )}
           </div>
         )}
       </Mast>
       {project ? (
         <>
-          <Section title={t("عن المشروع", "Project brief")}>
-            <div className="split">
+          <Section
+            title={t("عن المشروع", "Project brief")}
+            label={t("اليمن", "Yemen") + " / 2023"}
+          >
+            <div className="split align-top folio-case">
               <FieldList
                 rows={[
                   [
@@ -280,7 +457,10 @@ function Detail({ entry: x }: { entry: Entry }) {
                     t("النطاق الجغرافي", "Coverage"),
                     regions(t).join(t("، ", ", ")),
                   ],
-                  [t("الأنشطة والنتائج", "Activities and results"), x.intro],
+                  [
+                    t("مجالات المشروع", "Project themes"),
+                    items.join(t("، ", ", ")),
+                  ],
                 ]}
               />
               <div>
@@ -293,58 +473,80 @@ function Detail({ entry: x }: { entry: Entry }) {
         </>
       ) : null}
       {course && (
-        <Section>
-          <div className="split align-top">
+        <Section anchor="curriculum">
+          <div className="folio-lesson">
             <div>
               <div className="eyebrow">
                 {firstThree
                   ? t("من إعلانات الأكاديمية", "From Academy announcements")
                   : t("مسار تدريبي مقترح", "Proposed programme")}
               </div>
-              <h2>{t("الهدف التدريبي", "Learning objective")}</h2>
+              <h2>{t("ماذا ستتعلّم؟", "What will you learn?")}</h2>
               <p>{objectives[img]}</p>
               <h3>{t("محاور مقترحة", "Suggested modules")}</h3>
-              <Steps items={items} />
+              <ol className="folio-units">
+                {items.map((item, i) => (
+                  <li key={item}>
+                    <b>{number(i + 1)}</b>
+                    {item}
+                  </li>
+                ))}
+              </ol>
+              {reading && (
+                <div className="folio-course-reading">
+                  <div className="eyebrow">
+                    {t("قراءة مرتبطة بالبرنامج", "Related reading")}
+                  </div>
+                  <TextLink path={reading.id} />
+                </div>
+              )}
+              <Share />
             </div>
-            <FieldList
-              rows={[
-                [target, x.target],
-                [
-                  t("آلية التدريب", "Delivery"),
-                  img === "accounts"
-                    ? t("عن بُعد عبر زوم", "Online via Zoom")
-                    : img === "english"
+            <div className="folio-facts">
+              <h3>
+                <GraduationCap />
+                {t("دليل المتدرّب", "Learner guide")}
+              </h3>
+              <FieldList
+                rows={[
+                  [target, x.target],
+                  [
+                    t("آلية التدريب", "Delivery"),
+                    img === "accounts"
+                      ? t("عن بُعد عبر زوم", "Online via Zoom")
+                      : img === "english"
+                        ? t(
+                            "جلسات فردية مباشرة عن بُعد",
+                            "Live one-to-one sessions",
+                          )
+                        : t(
+                            "لقاءات حضورية وتمارين تطبيقية مقترحة",
+                            "Proposed in-person sessions and exercises",
+                          ),
+                  ],
+                  [t("المتطلبات", "Requirements"), x.req!],
+                  [
+                    t("المدة والمدرّب", "Duration and trainer"),
+                    img === "english"
                       ? t(
-                          "جلسات فردية مباشرة عن بُعد",
-                          "Live one-to-one sessions",
+                          "12 جلسة شهريًا وفق الإعلان. يُحدّد المدرّب عند تأكيد الدفعة.",
+                          "12 sessions per month per announcement. Tutor to be confirmed.",
                         )
                       : t(
-                          "لقاءات حضورية وتمارين تطبيقية مقترحة",
-                          "Proposed in-person sessions and exercises",
+                          "تُحدّد التفاصيل عند تأكيد الدفعة.",
+                          "To be confirmed for each intake.",
                         ),
-                ],
-                [t("المتطلبات", "Requirements"), x.req!],
-                [
-                  t("المدة والمدرّب", "Duration and trainer"),
-                  img === "english"
-                    ? t(
-                        "12 جلسة شهريًا وفق الإعلان. يُحدّد المدرّب عند تأكيد الدفعة.",
-                        "12 sessions per month per announcement. Tutor to be confirmed.",
-                      )
-                    : t(
-                        "تُحدّد التفاصيل عند تأكيد الدفعة.",
-                        "To be confirmed for each intake.",
-                      ),
-                ],
-                [
-                  t("التسجيل", "Registration"),
-                  t(
-                    "حدّد مستواك في النموذج، وتواصل مع الأكاديمية لتأكيد التوفر.",
-                    "Choose your level in the form and contact the Academy to confirm availability.",
-                  ),
-                ],
-              ]}
-            />
+                  ],
+                  [
+                    t("التسجيل", "Registration"),
+                    t(
+                      "حدّد مستواك في النموذج، وتواصل مع الأكاديمية لتأكيد التوفر.",
+                      "Choose your level in the form and contact the Academy to confirm availability.",
+                    ),
+                  ],
+                ]}
+              />
+            </div>
           </div>
         </Section>
       )}
@@ -380,9 +582,15 @@ function Detail({ entry: x }: { entry: Entry }) {
                   ],
                 ]}
               />
-              <div>
-                <h3>{t("برنامج مرتبط بالتخصص", "Programme in this field")}</h3>
-                <TextLink path={x.target} />
+              <div className="folio-facts">
+                <div className="eyebrow">
+                  {t("برنامج مرتبط بالتخصص", "Programme in this field")}
+                </div>
+                <h3>{titles[x.target]}</h3>
+                <p>{data.courses.find((y) => y.id === x.target)?.intro}</p>
+                <TextLink path={x.target}>
+                  {t("استكشف البرنامج", "Explore course")}
+                </TextLink>
               </div>
             </div>
           </Section>
@@ -416,7 +624,13 @@ function Detail({ entry: x }: { entry: Entry }) {
                   "Illustrative images and data. Availability, duration and costs require confirmation after review.",
                 )}
               </p>
-              {venue && <Gallery images={photos.venues} />}
+              {venue ? (
+                <Gallery images={photos.venues} />
+              ) : (
+                <TextLink path="services/venues">
+                  {t("استكشف القاعات", "Explore venues")}
+                </TextLink>
+              )}
             </div>
           </div>
         </Section>
@@ -427,16 +641,14 @@ function Detail({ entry: x }: { entry: Entry }) {
             title={t("مراحل التنفيذ", "Delivery stages")}
             label={t("منهجية مقترحة", "Proposed approach")}
           >
-            <p>{x.target}</p>
-            <Steps items={items} />
-            {type === "centres" && (
+            <div className="folio-service-plan">
               <p>
-                {t(
-                  "يُدرس كل موقع مطلوب داخل اليمن حسب إمكانية الوصول وتوفر الكهرباء والاتصالات وسلامة المشاركين، ويُحدّد نطاق التشغيل مع الجهة الممولة.",
-                  "Each proposed location in Yemen is assessed for access, power, connectivity and participant safety. Operational scope is agreed with the funder.",
-                )}
+                <UsersRound size={22} />
+                {x.target}
               </p>
-            )}
+              <Steps items={items} />
+              <Scope service={type} />
+            </div>
           </Section>
           {type === "centres" && (
             <CentrePlanner
@@ -489,12 +701,20 @@ function Detail({ entry: x }: { entry: Entry }) {
               <h2>{ask[type]}</h2>
               <p>{x.name}</p>
               <ContactInfo />
+              {type === "centres" && (
+                <TextLink path="request#quote">
+                  {t(
+                    "اطلب عرضًا فنيًا وماليًا",
+                    "Request a technical and financial proposal",
+                  )}
+                </TextLink>
+              )}
             </div>
             <Form initial={type} subject={x.name} plan={plan} />
           </div>
         </Section>
       )}
-      {course && <Questions />}
+      {course && <Questions online={x.mode === data.online} />}
       {project ? (
         <More
           entries={[...data.articles.slice(0, 1), ...data.services.slice(0, 2)]}
@@ -553,6 +773,24 @@ function Questions({ online = false }: { online?: boolean }) {
     />
   );
 }
+function Principles({ rows }: { rows: string[][] }) {
+  return (
+    <div className="folio-values">
+      {rows.map(([heading, body], i) => {
+        const Icon = [Compass, Flag, UsersRound, Layers3][i];
+        return (
+          <div key={heading}>
+            <Icon size={32} strokeWidth={1.6} />
+            <div>
+              <h3>{heading}</h3>
+              <p>{body}</p>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 function About() {
   const { t, titles, data } = useSite();
   return (
@@ -569,7 +807,7 @@ function About() {
         title={t("رؤيتنا ورسالتنا", "Vision and mission")}
         label={t("صياغة مقترحة للمراجعة", "Proposed wording for review")}
       >
-        <FieldList
+        <Principles
           rows={[
             [
               t("الرؤية", "Vision"),
@@ -611,21 +849,23 @@ function About() {
             "Learning through real tasks",
           )}
           body={t(
-            "تبدأ المنهجية المقترحة بتحديد مهمة يريد المتدرب إتقانها. يجرّبها بإشراف المدرّب، ويتلقى ملاحظات محددة ثم يعيد تطبيقها ويقارن النتيجة.",
-            "Our proposed method starts with a task the learner wants to master. They practise with guidance, receive specific feedback and repeat the task to measure improvement.",
+            "في درس الإنجليزية مثلًا، يختار المتدرّب موقفًا يواجهه في عمله كمكالمة مع عميل. يجرّب المحادثة، ويناقش مع المدرّب ما صعُب عليه ثم يعيدها بصياغة أوضح. هكذا يمكن أن تتحوّل ملاحظات المدرّب إلى مهارة يستخدمها المتدرّب في اليوم التالي.",
+            "Take an English lesson. A learner might pick a familiar situation such as a call with a client. They rehearse it, discuss difficult moments with the tutor and try again using clearer phrasing. That turns feedback into a skill they can use the next day.",
           )}
         >
           <TextLink path="experts" />
         </Intro>
       </Section>
       <Section title={t("محطات من مسيرة الأكاديمية", "Academy milestones")}>
-        <div className="timeline">
+        <div className="folio-timeline">
           <b>2023</b>
-          <h3>{data.project.name}</h3>
-          <p>{data.project.intro}</p>
-          <TextLink path={data.project.id}>
-            {t("اطّلع على الأثر الجغرافي", "Explore geographic reach")}
-          </TextLink>
+          <div>
+            <h3>{data.project.name}</h3>
+            <p>{data.project.intro}</p>
+            <TextLink path={data.project.id}>
+              {t("اطّلع على الأثر الجغرافي", "Explore geographic reach")}
+            </TextLink>
+          </div>
         </div>
       </Section>
       <Impact />
@@ -729,18 +969,21 @@ export function Pages() {
               "Browse in-person and online courses and diplomas. Choose a skill to put to work.",
             )}
           >
-            <Button path="#catalog">
-              {t("دليل البرامج", "Course directory")}
-            </Button>
+            <div className="buttons">
+              <Button path="#catalog">
+                {t("دليل البرامج", "Course directory")}
+              </Button>
+              <TextLink path="learning" />
+            </div>
           </Mast>
           <Section
             anchor="catalog"
             title={t("دليل البرامج", "Course directory")}
           >
-            <p>
+            <p className="folio-notice">
               {t(
-                "تتصدّر الدليل برامج الإكسل والإنجليزية والمحاسبة الواردة في الإعلانات. بقية المسارات مقترحة ولا يدل تسجيل الاهتمام على فتح دفعة.",
-                "Featured Excel, English and accounting programmes come from course notices. Other pathways are proposed. Interest forms do not indicate open enrolment.",
+                "أعلنت الأكاديمية عن الإكسل والإنجليزية والمحاسبة. بقية المسارات مقترحة، وتُؤكَّد مواعيد الدفعات بالتواصل مع الأكاديمية.",
+                "The Academy has advertised Excel, English and accounting. Other courses are proposed. Contact the Academy to check dates.",
               )}
             </p>
             <Directory entries={data.courses} />
@@ -757,12 +1000,35 @@ export function Pages() {
               "Plan your project from team development to running a training centre. Explore training, advisory and operational services.",
             )}
           >
-            <Button path="request#quote">
-              {t("اطلب عرضًا فنيًا وماليًا", "Request a proposal")}
-            </Button>
+            <div className="buttons">
+              <Button path="request#quote">
+                {t("اطلب عرضًا فنيًا وماليًا", "Request a proposal")}
+              </Button>
+              <Button secondary path="partners">
+                {t("فرص التعاون", "Partnerships")}
+              </Button>
+            </div>
           </Mast>
           <Section title={t("كيف يمكننا مساعدتك؟", "How can we help?")}>
             <ServiceList />
+          </Section>
+          <Section tint>
+            <Intro
+              img="field"
+              label={t("التدريب الميداني", "Field training")}
+              title={t(
+                "مركز مؤقت أقرب إلى المتدرّبين",
+                "Bring training closer to learners",
+              )}
+              body={t(
+                "تبدأ خطة المركز من نوع النشاط وعدد الحضور. اختر معمل حاسوب أو ورشة مهنية أو قاعة تفاعلية، وراجع احتياجات كل مساحة قبل إعداد طلب مؤسستك.",
+                "Start by identifying the activity and group size. Choose a lab, a workshop or a classroom and review the setup before preparing your organisation’s brief.",
+              )}
+            >
+              <TextLink path="services/centres#planner">
+                {t("جرّب مخطّط المركز", "Try the centre planner")}
+              </TextLink>
+            </Intro>
           </Section>
         </>
       );
@@ -807,26 +1073,26 @@ export function Pages() {
     case "news":
       return (
         <>
-          <Mast
-            img="speaking"
-            desc={t(
-              "تغطية المشاريع والأنشطة، وقراءات عملية في المهارات والتعلّم.",
-              "Project reporting, course activities and practical perspectives on learning.",
-            )}
-          />
-          <Section>
-            <Intro
-              img="welding"
-              label={t("الخبر الرئيسي", "Lead story")}
-              title={data.articles[0].name}
-              body={data.project.intro}
-            >
-              <TextLink path={data.articles[0].id}>
+          <div className="wrap folio-newsroom">
+            <Breadcrumb />
+            <h1>{titles.news}</h1>
+          </div>
+          <div className="wrap folio-lead">
+            <img
+              fetchPriority="high"
+              src={photo(data.articles[0].img)}
+              alt=""
+            />
+            <div>
+              <div className="eyebrow">{t("الخبر الرئيسي", "Lead story")}</div>
+              <h2>{data.articles[0].name}</h2>
+              <p>{data.articles[0].intro}</p>
+              <Button path={data.articles[0].id}>
                 {t("اقرأ الخبر", "Read story")}
-              </TextLink>
-            </Intro>
-          </Section>
-          <Section tint title={t("الأخبار والمعرفة", "Newsroom")}>
+              </Button>
+            </div>
+          </div>
+          <Section title={t("الأخبار والمعرفة", "Newsroom")}>
             <Directory entries={data.articles} />
           </Section>
         </>
@@ -846,16 +1112,65 @@ export function Pages() {
             </Button>
           </Mast>
           <Section title={t("فرص التعاون المشترك", "Ways to collaborate")}>
-            <Steps
-              items={t(
-                "تصميم برامج لتأهيل الكوادر|تنفيذ مبادرات التمكين الاقتصادي|تقييم القدرات وتطوير الخطط|تجهيز المواقع والتوريد والدعم اللوجستي",
-                "Design workforce programmes|Deliver livelihood initiatives|Assess capacity and improve plans|Set up venues, supplies and logistics",
-              ).split("|")}
-            />
-            <TextLink path={data.project.id} />
+            <div className="split align-top">
+              <Pathways
+                links={[
+                  [
+                    "services/capacity",
+                    t(
+                      "لنحدّد مع فريقك المهارات التي تحتاج إلى تطوير.",
+                      "Identify the skills your team needs.",
+                    ),
+                  ],
+                  [
+                    "services/vocational",
+                    t(
+                      "اختر منطقةً وحرفةً تلائم احتياجات السوق.",
+                      "Identify a location and trade suited to local demand.",
+                    ),
+                  ],
+                  [
+                    "services/consulting",
+                    t(
+                      "ناقش تحدّيات مشروعك وخيارات قياس النتائج.",
+                      "Explore project challenges and ways to measure results.",
+                    ),
+                  ],
+                  [
+                    "services/logistics",
+                    t(
+                      "خطّط للمشتريات والتسليم ودعم الفعاليات.",
+                      "Plan procurement, delivery and event support.",
+                    ),
+                  ],
+                ]}
+              />
+              <div className="folio-facts">
+                <div className="eyebrow">
+                  {t("تجربة من اليمن", "A project in Yemen")} · 2023
+                </div>
+                <h3>{data.project.name}</h3>
+                <p>{data.project.intro}</p>
+                <TextLink path={data.project.id}>
+                  {t("استعرض المشروع", "Explore the project")}
+                </TextLink>
+              </div>
+            </div>
           </Section>
           <Section tint>
-            <Form initial="partners" />
+            <div className="split align-top">
+              <div>
+                <h2>{t("حدّد دور مؤسستك", "Define your role")}</h2>
+                <p>
+                  {t(
+                    "اذكر في مقترحك الفئة التي تريد الوصول إليها، وما يمكن لفريقك توفيره من خبرة أو موارد، والدور الذي تتصوّره للأكاديمية في التنفيذ والمتابعة.",
+                    "Describe who you want to reach, the expertise or resources your team can offer, and how you see the Academy contributing to delivery and follow-up.",
+                  )}
+                </p>
+                <ContactInfo />
+              </div>
+              <Form initial="partners" />
+            </div>
           </Section>
         </>
       );
@@ -869,22 +1184,49 @@ export function Pages() {
               "From choosing a programme to requesting documentation, prepare your enquiry and contact the Academy.",
             )}
           >
-            <Button path="#form">{titles.request}</Button>
+            <div className="buttons">
+              <Button path="#form">{titles.request}</Button>
+              <Button secondary path="#follow">
+                {t("تابع طلبك", "Track request")}
+              </Button>
+            </div>
           </Mast>
           <Section title={t("خطوات الالتحاق", "Enrolment steps")}>
             <Steps
               items={t(
-                "اختر مجالًا وراجع متطلباته|تواصل لتأكيد المواعيد والتوفر|استكمل إجراءاتك مع الأكاديمية|اختر برنامجًا إضافيًا لتطوير مهاراتك",
-                "Select a field and check requirements|Contact the Academy about availability|Complete registration with the Academy|Choose a follow-up course",
+                "اختر برنامجًا وراجع متطلباته|استفسر عن المواعيد والرسوم والتوفر|استكمل إجراءاتك مباشرة مع الأكاديمية|تأكد من مكان التدريب أو رابط الجلسة",
+                "Choose a programme and check requirements|Confirm dates, fees and availability|Complete registration with the Academy|Confirm the venue or online meeting link",
               ).split("|")}
             />
             <TextLink path="training" />
           </Section>
           <Section tint>
             <div className="split align-top">
-              <Track />
+              <div id="follow">
+                <Track />
+                <div className="folio-follow">
+                  <h3>
+                    {t(
+                      "إفادة حضور أو شهادة",
+                      "Attendance letter or certificate",
+                    )}
+                  </h3>
+                  <p>
+                    {t(
+                      "حدّد نوع الوثيقة والبرنامج وفترة الدراسة عند التواصل مع الأكاديمية. يمكنك تجربة نموذج الطلب هنا، ويجري إصدار الوثائق عبر الأكاديمية مباشرة.",
+                      "Include the document type, course name and study period when contacting the Academy. You can try the form here. Only the Academy can issue documents.",
+                    )}
+                  </p>
+                  <ContactInfo />
+                </div>
+              </div>
               <Form initial="students" />
             </div>
+          </Section>
+          <Section title={t("طوّر مهارتك التالية", "Your next skill")}>
+            <CardList
+              entries={[data.courses[0], data.courses[1], data.courses[2]]}
+            />
           </Section>
           <Questions />
         </>
@@ -892,21 +1234,25 @@ export function Pages() {
     case "contact":
     case "request":
       return (
-        <Section>
+        <Section tint>
           <div className="split align-top contact-page">
-            <div>
-              <div className="eyebrow">
-                {t("أكاديمية فيوتشر ليدرز", "Future Leaders Academy")}
-              </div>
+            <div className="folio-contact">
+              <Breadcrumb />
               <h1>{titles[id]}</h1>
               <p>
-                {t(
-                  "اختر نوع الطلب للاطلاع على البيانات المطلوبة، أو تواصل مباشرة مع الأكاديمية.",
-                  "Select a request to see the information needed, or contact the Academy directly.",
-                )}
+                {id === "contact"
+                  ? t(
+                      "للاستفسار عن مواعيد البرامج أو الزيارة، تواصل مع فريق الأكاديمية هاتفيًا أو عبر واتساب.",
+                      "For course dates or a visit, contact the Academy by phone or WhatsApp.",
+                    )
+                  : t(
+                      "اختر الخدمة المناسبة لتجهيز طلبك. لتأكيد التفاصيل ومناقشة عرض السعر تواصل مع الأكاديمية مباشرة.",
+                      "Select a service to prepare your request. Contact the Academy directly to confirm details and discuss pricing.",
+                    )}
               </p>
               <ContactInfo />
               <img
+                fetchPriority="high"
                 src={photo(id === "contact" ? "advisor" : "planning")}
                 alt=""
               />
@@ -921,20 +1267,67 @@ export function Pages() {
     default:
       return (
         <Section>
-          <div className="reading">
-            <h1>{titles[id]}</h1>
-            <p>
-              {id === "privacy"
-                ? t(
-                    "هذه نسخة تجريبية. لا تُرسل النماذج بياناتك إلى الأكاديمية. يُحفظ رقم الطلب العشوائي فقط في تخزين الجلسة لتجربة المتابعة حتى إغلاق علامة التبويب. عند فتح واتساب تسري سياسة الخصوصية الخاصة به.",
-                    "Forms in this preview do not send personal data to the Academy. Only a random tracking reference is stored in session storage until you close the tab. WhatsApp’s privacy policy applies if you visit WhatsApp.",
-                  )
-                : t(
-                    "هذا نموذج للعرض والمراجعة. تقديم طلب تجريبي لا ينشئ حجزًا أو التزامًا ماليًا. تخضع المواعيد والأسعار والتجهيزات والتفاصيل لاعتماد الأكاديمية. الصور توضيحية ولا تمثّل منشآت أو أشخاصًا محددين.",
-                    "This is a design preview. Demo requests create no booking or financial commitment. Schedules, pricing, equipment and details require Academy approval. Images are illustrative and do not represent specific facilities or individuals.",
-                  )}
-            </p>
-            <TextLink path="contact" />
+          <div className="folio-policy">
+            <div>
+              <Breadcrumb />
+              <h1>{titles[id]}</h1>
+            </div>
+            <div>
+              {(id === "privacy"
+                ? [
+                    [
+                      t("بيانات النماذج", "Form data"),
+                      t(
+                        "تعمل نماذج هذا العرض داخل المتصفح ولا ترسل ما تكتبه إلى الأكاديمية. استخدم بيانات تجريبية وتجنّب إدخال أي معلومات حساسة.",
+                        "The demonstration forms run in your browser and do not send your entries to the Academy. Use sample data and avoid entering sensitive information.",
+                      ),
+                    ],
+                    [
+                      t("متابعة الطلب", "Request tracking"),
+                      t(
+                        "يحتفظ المتصفح برقم مرجعي عشوائي في تخزين الجلسة لتجربة متابعة الطلب. ينتهي هذا التخزين عادةً بإغلاق علامة التبويب.",
+                        "Your browser stores a random reference in session storage to demonstrate request tracking. Closing the tab normally clears this storage.",
+                      ),
+                    ],
+                    [
+                      t("الاتصال المباشر", "Contact and external links"),
+                      t(
+                        "عند فتح واتساب أو أي خدمة خارجية، تسري سياسة الخصوصية الخاصة بتلك الخدمة. راجع بياناتك قبل مشاركتها مباشرة مع أي طرف.",
+                        "When you open WhatsApp or another external service, its own privacy policy applies. Review your information before sharing it directly.",
+                      ),
+                    ],
+                  ]
+                : [
+                    [
+                      t("نطاق الاستخدام", "Site purpose"),
+                      t(
+                        "هذا الموقع نموذج تعريفي تجريبي لخدمات الأكاديمية وبرامجها. تقديم نموذج لا ينشئ حجزًا أو التزامًا ماليًا، ولا يُعَدّ الرقم التجريبي إثباتًا للتسجيل.",
+                        "This demonstration presents the Academy’s services and courses. Completing a form creates no reservation or financial obligation. A demo reference is not proof of registration.",
+                      ),
+                    ],
+                    [
+                      t("البرامج والتجهيزات", "Courses and facilities"),
+                      t(
+                        "تواصل مع الأكاديمية لتأكيد مواعيد الدفعات والرسوم والشهادات والتجهيزات المتاحة ومكان التدريب قبل ترتيب سفرك أو سداد أي مبلغ.",
+                        "Confirm dates, fees, certification, facilities and location directly with the Academy before travelling or paying.",
+                      ),
+                    ],
+                    [
+                      t("المواد التوضيحية", "Illustrative material"),
+                      t(
+                        "الصور وملفات التخصص ونماذج القاعات والمعدات توضيحية، ولا توثّق أشخاصًا أو مرافق أو أنشطة بعينها. ترتبط أرقام المشاريع بالمشروع المذكور في كل صفحة.",
+                        "Images, specialist profiles, venues and equipment examples are illustrative. They do not document specific people, facilities or activities. Project figures apply only to the named project.",
+                      ),
+                    ],
+                  ]
+              ).map(([title, body]) => (
+                <div key={title}>
+                  <h2>{title}</h2>
+                  <p>{body}</p>
+                </div>
+              ))}
+              <TextLink path="contact" />
+            </div>
           </div>
         </Section>
       );

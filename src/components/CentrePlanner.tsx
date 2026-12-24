@@ -1,11 +1,17 @@
 import { useState } from "react";
 import { ArrowLeft, Check, Monitor, Users, Wrench } from "lucide-react";
 import { useSite } from "./ui";
-import { photo } from "./shared";
+import { photo, number } from "./shared";
 
 export function CentrePlanner({ onApply }: { onApply: (s: string) => void }) {
   const { t } = useSite();
   const [selected, choose] = useState(0);
+  const [extras, setExtras] = useState<string[]>([]);
+  const options = [
+    t("نقل التجهيزات", "Equipment transport"),
+    t("دعم تقني أثناء الجلسات", "In-session technical support"),
+    t("تنسيق فترات تدريب متعددة", "Multiple training shifts"),
+  ];
   const plans = [
     {
       icon: Monitor,
@@ -37,7 +43,7 @@ export function CentrePlanner({ onApply }: { onApply: (s: string) => void }) {
   ];
   const current = plans[selected];
   return (
-    <section className="dark section">
+    <section className="dark section folio-planner" id="planner">
       <div className="wrap split">
         <div>
           <div className="eyebrow">{t("تخطيط المساحة", "Space planning")}</div>
@@ -50,7 +56,11 @@ export function CentrePlanner({ onApply }: { onApply: (s: string) => void }) {
               "Choose a layout to review a proposed checklist and add it to your request.",
             )}
           </p>
-          <div className="plans">
+          <div
+            className="plans"
+            role="group"
+            aria-label={t("نوع المساحة", "Space type")}
+          >
             {plans.map(({ icon: Icon, title }, i) => (
               <button
                 key={title}
@@ -70,11 +80,32 @@ export function CentrePlanner({ onApply }: { onApply: (s: string) => void }) {
               </li>
             ))}
           </ul>
+          <fieldset>
+            <legend>{t("خدمات إضافية اختيارية", "Optional support")}</legend>
+            {options.map((option) => (
+              <label key={option}>
+                <input
+                  type="checkbox"
+                  checked={extras.includes(option)}
+                  onChange={(event) =>
+                    setExtras(
+                      event.currentTarget.checked
+                        ? [...extras, option]
+                        : extras.filter((x) => x !== option),
+                    )
+                  }
+                />
+                {option}
+              </label>
+            ))}
+          </fieldset>
           <button
             className="button"
             onClick={() =>
               onApply(
-                current.title + "\n" + current.points.split("|").join("\n"),
+                [current.title, ...current.points.split("|"), ...extras].join(
+                  "\n",
+                ),
               )
             }
           >
@@ -82,13 +113,22 @@ export function CentrePlanner({ onApply }: { onApply: (s: string) => void }) {
             <ArrowLeft size={18} />
           </button>
         </div>
-        <img
-          className="w-full rounded-xl aspect-square fade"
-          loading="lazy"
-          key={current.img}
-          src={photo(current.img)}
-          alt={current.title}
-        />
+        <figure>
+          <img
+            className="fade"
+            loading="lazy"
+            key={current.img}
+            src={photo(current.img)}
+            alt=""
+          />
+          <figcaption>
+            <span>{t("تصوّر للمساحة", "Layout example")}</span>
+            <b>{current.title}</b>
+            <span dir="ltr">
+              {number(selected + 1)} / {number(plans.length)}
+            </span>
+          </figcaption>
+        </figure>
       </div>
     </section>
   );
