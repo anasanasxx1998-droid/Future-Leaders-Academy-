@@ -1,3 +1,4 @@
+import Dashboard from "@/components/admin/Dashboard";
 import { requestPages } from "@/data/requestPages";
 import { topics, catalog } from "@/data/catalog";
 import Site from "@/components/Site";
@@ -7,6 +8,7 @@ export const dynamicParams = false;
 export function generateStaticParams() {
   const paths = [
     "",
+    "admin",
     ...topics,
     ...Object.keys(requestPages),
     ...catalog((a) => a).all.map((x) => x.id),
@@ -24,6 +26,12 @@ async function route(params: Props["params"]) {
 export async function generateMetadata({ params }: Props) {
   const { en, id } = await route(params);
   const { titles, brand, t, data } = language(en, id);
+  if (id === "admin")
+    return {
+      title: t("لوحة الإدارة التجريبية", "Demo administration") + " | " + brand,
+      robots: { index: false, follow: false },
+      icons: { icon: basePath + "/academy-icon.png" },
+    };
   return {
     title: id
       ? titles[id] + " | " + brand
@@ -51,5 +59,7 @@ export async function generateMetadata({ params }: Props) {
   };
 }
 export default async function Page({ params }: Props) {
-  return <Site {...await route(params)} />;
+  const page = await route(params);
+  if (page.id === "admin") return <Dashboard en={page.en} />;
+  return <Site {...page} />;
 }

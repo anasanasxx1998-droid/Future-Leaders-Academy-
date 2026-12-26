@@ -616,7 +616,7 @@ export function Form({
               : t("نموذج تجريبي", "Demo form")}
           </span>
           {standalone ? (
-            <h2>{t("بيانات الطلب", "Request details")}</h2>
+            <h2>{t("بيانات الطلب", "Complete the form")}</h2>
           ) : (
             <h3>{request.title}</h3>
           )}

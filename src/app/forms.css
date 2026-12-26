@@ -477,14 +477,18 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-block: 14px;
+  padding-bottom: 14px;
   border-bottom: 1px solid var(--line);
+}
+.recovery-bar > a {
+  background: #ffca00;
+  padding-block: 7px 8px;
+  border-radius: 0 0 16px 16px;
 }
 .recovery-bar img {
   width: clamp(100px, 10vw, 134px);
   height: auto;
   object-fit: contain;
-  mix-blend-mode: multiply;
 }
 .recovery-bar button {
   color: var(--navy);

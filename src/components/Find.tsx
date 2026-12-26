@@ -16,6 +16,7 @@ export function Find({ dismissMenus }: { dismissMenus: () => void }) {
     input.current?.focus();
   };
   useEffect(() => {
+    if (ref.current) ref.current.dataset.ready = "true";
     const toggle = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();

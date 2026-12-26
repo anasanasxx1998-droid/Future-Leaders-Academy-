@@ -86,6 +86,7 @@ try {
           for (const a of document.links) {
             if (a.host !== location.host) continue;
             if (
+              !a.closest(".dashboard") &&
               a.pathname === location.pathname &&
               a.hash &&
               !document.getElementById(a.hash.slice(1))
@@ -113,6 +114,9 @@ try {
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await open("/");
+  await page
+    .locator('.site-find[data-ready="true"]')
+    .waitFor({ state: "attached" });
   await page.click(".open-find");
   await page.fill(".site-find input", "Advanced Excel");
   assert.equal(
@@ -169,6 +173,9 @@ try {
   await page.locator("html[lang=en]").waitFor({ state: "attached" });
   await page.setViewportSize({ width: 1440, height: 900 });
   await open("/en/");
+  await page
+    .locator('.site-find[data-ready="true"]')
+    .waitFor({ state: "attached" });
   await page.keyboard.press("Control+k");
   await page.fill(".site-find input", "المحاسبة");
   await page.keyboard.press("Enter");

@@ -286,6 +286,10 @@ function Footer() {
             </span>
             <a href={url("privacy")}>{titles.privacy}</a>
             <a href={url("terms")}>{titles.terms}</a>
+            <a className="admin-preview" href={url("admin")}>
+              {t("معاينة لوحة الإدارة", "Admin demo")}
+              <ArrowUpLeft size={15} />
+            </a>
             <small dir="ltr">
               Designed & Developed by <b>Aden Web Design.</b>
             </small>

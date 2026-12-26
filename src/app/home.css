@@ -1357,3 +1357,10 @@ footer .contact-links svg {
     gap: 12px;
   }
 }
+.admin-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--gold);
+  font-weight: 600;
+}
