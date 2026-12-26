@@ -21,7 +21,6 @@ import {
   FolderOpen,
   ImageIcon,
   Languages,
-  Monitor,
   Pencil,
   Plus,
   Save,
@@ -32,6 +31,7 @@ import {
   X,
 } from "lucide-react";
 import { platformUrl, tel, topics, type Entry, type T } from "@/data/catalog";
+import { requestPages } from "@/data/requestPages";
 import { language, photo } from "../shared";
 import "@/app/admin-content.css";
 
@@ -166,6 +166,41 @@ const pageInfo: Record<string, [string, string, string]> = {
     "اختر نوع الخدمة وحدّد احتياجات مشروعك.",
     "Choose a service and describe your project requirements.",
   ],
+  "request/training": [
+    "class",
+    "اختر البرنامج وحدّد مستواك وطريقة التدريب المناسبة لك.",
+    "Select your programme, experience level and preferred delivery format.",
+  ],
+  "request/general": [
+    "advisor",
+    "اكتب استفسارك واختر وسيلة التواصل المناسبة لك.",
+    "Describe your enquiry and choose your preferred contact method.",
+  ],
+  "request/capacity": [
+    "team",
+    "حدّد احتياجات مؤسستك التدريبية والفئات المستهدفة.",
+    "Describe your organisation’s training needs and intended audience.",
+  ],
+  "request/equipment": [
+    "warehouse",
+    "حدّد نوع المعدات والكميات المطلوبة وفترة التأجير.",
+    "Specify the equipment, quantities and rental period.",
+  ],
+  "request/venues": [
+    "hall",
+    "حدّد موقع الفعالية وعدد الحضور والتجهيزات اللازمة.",
+    "Enter the event location, attendance and equipment requirements.",
+  ],
+  "request/centres": [
+    "field",
+    "صف احتياجات موقع التدريب المؤقت ومدة تشغيله.",
+    "Outline site requirements and the planned period of operation.",
+  ],
+  "request/quote": [
+    "meeting",
+    "اختر الخدمة وأضف التفاصيل اللازمة لإعداد عرض السعر.",
+    "Choose the service and include the information needed to prepare a quote.",
+  ],
   privacy: [
     "laptop",
     "كيف يتعامل الموقع مع معلومات الزوّار.",
@@ -203,18 +238,20 @@ function copy(title = "", summary = "", entry?: Entry): Copy {
   };
 }
 function initialItems(): Item[] {
-  const pages = ["", ...topics].map((route): Item => {
-    const [image, ar, en] = pageInfo[route] ?? ["campus", "", ""];
-    return {
-      id: "page:" + route,
-      group: "pages",
-      route,
-      image,
-      published: true,
-      ar: copy(sources.ar.titles[route], ar),
-      en: copy(sources.en.titles[route], en),
-    };
-  });
+  const pages = ["", ...topics, ...Object.keys(requestPages)].map(
+    (route): Item => {
+      const [image, ar, en] = pageInfo[route] ?? ["campus", "", ""];
+      return {
+        id: "page:" + route,
+        group: "pages",
+        route,
+        image,
+        published: true,
+        ar: copy(sources.ar.titles[route], ar),
+        en: copy(sources.en.titles[route], en),
+      };
+    },
+  );
   const entries = new Map(sources.en.data.all.map((x) => [x.id, x]));
   for (const entry of sources.ar.data.all) {
     const english = entries.get(entry.id);
@@ -324,6 +361,16 @@ function isUrl(value: string) {
 }
 function isPDF(asset: Asset) {
   return asset.data?.startsWith("data:application/pdf;base64,") ?? false;
+}
+function downloadName(asset: Asset) {
+  const suffix = isPDF(asset)
+    ? "pdf"
+    : asset.data?.startsWith("data:image/jpeg;")
+      ? "jpg"
+      : asset.data?.startsWith("data:image/png;")
+        ? "png"
+        : "webp";
+  return asset.name.replace(/\.(?:png|webp|jpe?g|pdf)$/i, "") + "." + suffix;
 }
 function imageSrc(asset?: Asset) {
   if (!asset) return undefined;
@@ -441,15 +488,6 @@ export function Content(props: Props) {
     );
   return (
     <div className="cms-root" key={section + locale + canEdit}>
-      <div className="cms-advice">
-        <Monitor size={17} />
-        <span>
-          {t(
-            "وضع المعاينة. التعديلات والنشر على هذا المتصفّح فقط. استخدم بيانات تجريبية.",
-            "Preview mode. Changes and publishing stay in this browser. Use sample data only.",
-          )}
-        </span>
-      </div>
       {failed && (
         <Alert>
           {t(
@@ -491,10 +529,12 @@ function storageWarning(t: T) {
   );
 }
 function Dialog({
+  t,
   title,
   onClose,
   children,
 }: {
+  t: T;
   title: string;
   onClose: () => void;
   children: ReactNode;
@@ -521,9 +561,7 @@ function Dialog({
         <button
           type="button"
           className="cms-icon"
-          aria-label={
-            document.documentElement.lang === "en" ? "Close" : "إغلاق"
-          }
+          aria-label={t("إغلاق", "Close")}
           onClick={onClose}
         >
           <X size={19} />
@@ -724,9 +762,16 @@ function seoText(item: Item, locale: Locale) {
     description: local.description || local.summary,
   };
 }
+function demoId() {
+  // Some local review hosts lack secure-context APIs.
+  return (
+    crypto.randomUUID?.() ??
+    crypto.getRandomValues(new Uint32Array(4)).join("-")
+  );
+}
 function newItem(section: string): Item {
   return {
-    id: "new:" + crypto.randomUUID(),
+    id: "new:" + demoId(),
     group: section,
     published: false,
     image:
@@ -1055,8 +1100,9 @@ function Editor({
   const fresh = !items.some((x) => x.id === draft.id);
   const seo = seoText(item, locale);
   const dir = locale === "ar" ? "rtl" : "ltr";
+  const metadataOnly = workspace.section === "seo";
   const tabs = {
-    edit: t("المحتوى", "Content"),
+    ...(!metadataOnly && { edit: t("المحتوى", "Content") }),
     seo: t("محركات البحث", "SEO"),
     preview: t("المعاينة", "Preview"),
   };
@@ -1123,7 +1169,7 @@ function Editor({
       ? t("إضافة", "Add")
       : t("تعديل", "Edit");
   return (
-    <Dialog title={heading + " " + name} onClose={dismiss}>
+    <Dialog t={t} title={heading + " " + name} onClose={dismiss}>
       <div className="cms-dialog-body" ref={scroll}>
         <div className="cms-editor-bar">
           {canEdit && <Tabs list={tabs} value={view} set={switchView} />}
@@ -1352,21 +1398,23 @@ function Editor({
           </>
         ) : canEdit ? (
           <>
-            <label className="cms-check">
-              <input
-                type="checkbox"
-                checked={item.published}
-                onChange={(e) => update({ published: e.target.checked })}
-              />
-              {t("نشر في المعاينة", "Publish in preview")}
-            </label>
+            {!metadataOnly && (
+              <label className="cms-check">
+                <input
+                  type="checkbox"
+                  checked={item.published}
+                  onChange={(e) => update({ published: e.target.checked })}
+                />
+                {t("نشر في المعاينة", "Publish in preview")}
+              </label>
+            )}
             <button
               type="button"
               className="cms-btn cms-primary"
               onClick={persist}
             >
               <Save size={17} />
-              {item.published
+              {metadataOnly || item.published
                 ? t("حفظ التغييرات", "Save changes")
                 : t("حفظ المسودة", "Save draft")}
             </button>
@@ -1603,7 +1651,7 @@ async function upload(file: File): Promise<Asset> {
       throw new Error();
   }
   return {
-    key: "file:" + crypto.randomUUID(),
+    key: "file:" + demoId(),
     name: file.name,
     bytes: file.size,
     data,
@@ -1772,6 +1820,7 @@ function Media({
       </div>
       {draft && (
         <Dialog
+          t={t}
           title={
             existing
               ? t("تفاصيل الملف", "File details")
@@ -1851,7 +1900,7 @@ function Media({
               <>
                 <a
                   className="cms-btn"
-                  download={draft.name}
+                  download={downloadName(draft)}
                   href={isPDF(draft) ? draft.data : imageSrc(draft)}
                 >
                   <Download size={17} />

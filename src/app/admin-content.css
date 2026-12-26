@@ -47,7 +47,6 @@
   color: var(--cms-sub);
   line-height: 1.65;
 }
-.cms-advice,
 .cms-alert,
 .cms-toast {
   display: flex;
@@ -57,9 +56,6 @@
   line-height: 1.65;
   color: var(--cms-sub);
   margin-block: 4px 22px;
-}
-.cms-advice svg {
-  color: var(--navy);
 }
 .cms-alert {
   color: #8f2437;
@@ -662,13 +658,6 @@
   }
   .cms-tabs button {
     padding: 8px 10px;
-  }
-  .cms-advice {
-    align-items: flex-start;
-    margin-bottom: 15px;
-  }
-  .cms-advice svg {
-    margin-top: 3px;
   }
 }
 @media (max-width: 620px) {

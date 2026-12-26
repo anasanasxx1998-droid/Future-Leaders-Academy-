@@ -156,6 +156,9 @@
 .inbox-back {
   margin-bottom: 18px;
 }
+.inbox-root[dir="ltr"] .inbox-back svg {
+  transform: none;
+}
 .inbox-root[dir="ltr"] .inbox-next,
 .inbox-root[dir="rtl"] .inbox-back svg {
   transform: rotate(180deg);
@@ -627,10 +630,12 @@
   background: #e8e6ff;
 }
 
-@container inbox (max-width:850px) {
+@container inbox (max-width:1020px) {
   .inbox-tools {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+@container inbox (max-width:850px) {
   .inbox-table :is(th, td) {
     padding-inline: 8px;
   }
@@ -729,11 +734,8 @@
     flex-basis: 100%;
   }
   .inbox-tools {
+    grid-template-columns: 1fr;
     gap: 8px;
-  }
-  .inbox-tools .inbox-search,
-  .inbox-tools select:last-child {
-    grid-column: 1/-1;
   }
   .inbox-btn {
     padding-inline: 11px;
@@ -785,9 +787,6 @@
   }
 }
 @container inbox (max-width:340px) {
-  .inbox-tools {
-    grid-template-columns: 1fr;
-  }
   .inbox-notifications li > a > .inbox-avatar {
     display: none;
   }
