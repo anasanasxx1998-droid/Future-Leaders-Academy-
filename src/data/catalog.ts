@@ -553,12 +553,16 @@ export function catalog(t: T) {
           "The project paired food assistance for families with opportunities for participants to learn a trade they could use at work.",
         ),
         t(
+          "تواصل التدريب على مدى 44 يومًا. وفي الحفل الختامي عرض المشاركون نماذج من إنتاجهم الحرفي في بازار خصّص لأعمالهم.",
+          "Training ran for 44 days. The closing event included a market where participants exhibited crafts they made during the programme.",
+        ),
+        t(
           "شملت أنشطة المشروع 21 برنامجًا للتدريب المهني في 20 مديرية، وتوزّعت على ست محافظات يمنية هي عدن ولحج وتعز والحديدة وحضرموت ومأرب.",
           "The project covered 21 vocational training programmes in 20 districts across six governorates of Yemen. Activities took place in Aden, Lahj, Taiz, Al Hudaydah, Hadhramaut and Marib.",
         ),
       ],
       target: project.id,
-      date: t("عام النشاط 2023", "Project year 2023"),
+      date: t("مارس 2023", "March 2023"),
     },
     {
       id: "news/language",
@@ -627,7 +631,10 @@ export function catalog(t: T) {
       id: "news/academy",
       img: "laptop",
       group: "news",
-      name: t("التعلّم عن بُعد في برامج الأكاديمية", "Remote study at the Academy"),
+      name: t(
+        "التعلّم عن بُعد في برامج الأكاديمية",
+        "Remote study at the Academy",
+      ),
       category: t("أخبار الأكاديمية", "Academy news"),
       intro: t(
         "أعلنت الأكاديمية عن دبلوم المحاسبة عبر زوم ودروس فردية في اللغة الإنجليزية للدراسة من المنزل.",

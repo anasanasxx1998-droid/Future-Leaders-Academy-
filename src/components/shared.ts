@@ -1,3 +1,4 @@
+import { requestPages } from "@/data/requestPages";
 import { catalog, topics, type T } from "@/data/catalog";
 export const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 export function language(en: boolean, id: string) {
@@ -5,6 +6,9 @@ export function language(en: boolean, id: string) {
   const data = catalog(t);
   const titles: Record<string, string> = {
     "": t("الرئيسية", "Home"),
+    ...Object.fromEntries(
+      Object.entries(requestPages).map(([key, text]) => [key, t(...text)]),
+    ),
     ...Object.fromEntries(
       topics.map((k, i) => [
         k,

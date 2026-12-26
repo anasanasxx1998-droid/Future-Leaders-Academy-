@@ -1303,3 +1303,57 @@ footer .contact-links svg {
     margin-inline-start: auto;
   }
 }
+.folio-timeline + .folio-timeline {
+  margin-top: 28px;
+}
+.source a {
+  color: var(--navy);
+  font-family: var(--head);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  width: fit-content;
+}
+.source a:hover {
+  text-decoration: underline;
+}
+.student-access,
+.request-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--gap);
+  align-items: center;
+}
+.student-access a:not(.textlink),
+.request-links a {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+  padding-block: 20px;
+  font: 540 clamp(15px, 1.25vw, 21px)/1.65 var(--head);
+}
+.student-access a:not(.textlink) svg,
+.request-links a svg {
+  margin-inline-start: auto;
+  color: var(--navy);
+}
+.student-access a:hover,
+.request-links a:hover {
+  color: var(--navy);
+  border-color: var(--gold);
+}
+.request-links small {
+  font-size: 14px;
+  color: var(--body);
+}
+@media (max-width: 760px) {
+  .student-access,
+  .request-links {
+    grid-template-columns: 1fr;
+  }
+  .student-access {
+    gap: 12px;
+  }
+}

@@ -396,6 +396,46 @@ export function Home() {
       >
         <CardList entries={data.articles.slice(0, 3)} />
       </Section>
+      <Section>
+        <div className="student-access">
+          <div>
+            <div className="eyebrow">
+              {t("دليل المتدرّب", "Learner resources")}
+            </div>
+            <h2>{titles.students}</h2>
+            <p>
+              {t(
+                "اختر برنامجك، وتعرّف إلى خطوات الالتحاق وكيفية طلب إفادة حضور بعد انتهاء التدريب.",
+                "Find a course, check the enrolment steps and learn how to request a letter of attendance.",
+              )}
+            </p>
+            <TextLink path="students">
+              {t("استعرض دليل المتدرّب", "Open the learner guide")}
+            </TextLink>
+          </div>
+          <div>
+            {[
+              [
+                "request/training",
+                t("التسجيل في برنامج", "Register for a course"),
+              ],
+              [
+                "students#follow",
+                t("متابعة طلب تجريبي", "Track a demo request"),
+              ],
+              [
+                "students#form",
+                t("طلب إفادة أو شهادة", "Request a letter or certificate"),
+              ],
+            ].map(([link, name]) => (
+              <a key={link} href={url(link)}>
+                {name}
+                <ArrowUpLeft size={20} />
+              </a>
+            ))}
+          </div>
+        </div>
+      </Section>
     </>
   );
 }

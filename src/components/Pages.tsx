@@ -1,3 +1,5 @@
+import { requestPages } from "@/data/requestPages";
+import { RequestPage } from "./RequestPage";
 import { useState, type ReactNode } from "react";
 import {
   ChevronLeft,
@@ -333,9 +335,17 @@ function Source() {
   return (
     <aside className="source">
       {t(
-        "الأرقام من ملخص مشروع المساعدات الغذائية مقابل التدريب لعام 2023، وتخص هذا المشروع وحده.",
-        "Figures come from the 2023 Food Assistance for Training project summary and refer only to that project.",
+        "تخص هذه الأرقام مشروع المساعدات الغذائية مقابل التدريب وحده. نشرت عدن الغد تغطية الحفل الختامي في 22 مارس 2023.",
+        "These figures refer only to Food Assistance for Training. Aden Al-Ghad reported on the closing event on 22 March 2023.",
       )}
+      <a
+        href="https://www.adngad.net/news/673627"
+        target="_blank"
+        rel="noreferrer"
+      >
+        {t("اقرأ التغطية", "Read the report in Arabic")}
+        <ExternalLink size={15} />
+      </a>
     </aside>
   );
 }
@@ -480,7 +490,7 @@ function Detail({ entry: x }: { entry: Entry }) {
             <ArticleExercise />
             {img === "welding" ? (
               <Source />
-            ) : ["online", "excel", "accounts"].includes(img) ? (
+            ) : ["news/academy", "news/language"].includes(id) ? (
               <aside className="source">
                 {t(
                   "استنادًا إلى إعلانات البرامج التدريبية للأكاديمية.",
@@ -556,6 +566,18 @@ function Detail({ entry: x }: { entry: Entry }) {
                     ),
                   ],
                   [target, x.target],
+                  [
+                    t("التمويل", "Funding"),
+                    t("برنامج الأغذية العالمي", "World Food Programme"),
+                  ],
+                  [
+                    t("الشريك", "Project partner"),
+                    t("المؤسسة الطبية الميدانية", "Field Medical Foundation"),
+                  ],
+                  [
+                    t("فترة التدريب", "Training period"),
+                    t("44 يومًا", "44 days"),
+                  ],
                   [
                     t("النطاق الجغرافي", "Coverage"),
                     regions(t).join(t("، ", ", ")),
@@ -976,6 +998,35 @@ function About() {
       </Section>
       <Section title={t("محطات من مسيرة الأكاديمية", "Academy milestones")}>
         <div className="folio-timeline">
+          <b>2015</b>
+          <div>
+            <h3>
+              {t(
+                "افتتاح الأكاديمية في البريقة",
+                "The Academy opens in Al Buraiqah",
+              )}
+            </h3>
+            <p>
+              {t(
+                "في مارس 2015 افتتحت الأكاديمية أبوابها في الشارع العام بمديرية البريقة في عدن. شملت برامجها الحاسوب واللغات والإدارة والمحاسبة والإسعافات الأولية.",
+                "The Academy opened in March 2015 on the main road in Al Buraiqah, Aden. Early programmes covered computing, languages, management, accounting and first aid.",
+              )}
+            </p>
+            <a
+              href="https://www.adngad.net/news/155294"
+              className="textlink"
+              target="_blank"
+              rel="noreferrer"
+            >
+              {t(
+                "خبر الافتتاح في عدن الغد",
+                "Opening report in Aden Al-Ghad (Arabic)",
+              )}
+              <ExternalLink size={16} />
+            </a>
+          </div>
+        </div>
+        <div className="folio-timeline">
           <b>2023</b>
           <div>
             <h3>{data.project.name}</h3>
@@ -1069,7 +1120,8 @@ function Learning() {
   );
 }
 export function Pages() {
-  const { id, t, titles, data } = useSite();
+  const { id, t, titles, data, url } = useSite();
+  if (requestPages[id]) return <RequestPage />;
   const item = data.all.find((x) => x.id === id);
   if (item) return <Detail entry={item} />;
   switch (id) {
@@ -1224,7 +1276,10 @@ export function Pages() {
             </div>
           </div>
           <Section anchor="newsroom" title={t("الأخبار والمعرفة", "Newsroom")}>
-            <Directory entries={data.articles} featuredId={data.articles[0].id} />
+            <Directory
+              entries={data.articles}
+              featuredId={data.articles[0].id}
+            />
           </Section>
         </>
       );
@@ -1281,7 +1336,12 @@ export function Pages() {
                   {t("تجربة من اليمن", "A project in Yemen")} · 2023
                 </div>
                 <h3>{data.project.name}</h3>
-                <p>{data.project.intro}</p>
+                <p>
+                  {t(
+                    "في عام 2023 شمل التدريب المهني ست محافظات يمنية ضمن مشروع موّله برنامج الأغذية العالمي بالشراكة مع المؤسسة الطبية الميدانية.",
+                    "In 2023, vocational training reached six governorates in Yemen as part of a project funded by the World Food Programme in partnership with the Field Medical Foundation.",
+                  )}
+                </p>
                 <TextLink path={data.project.id}>
                   {t("استعرض المشروع", "Explore the project")}
                 </TextLink>
@@ -1365,35 +1425,51 @@ export function Pages() {
     case "contact":
     case "request":
       return (
-        <Section tint>
-          <div className="split align-top contact-page">
-            <div className="folio-contact">
-              <Breadcrumb />
-              <h1>{titles[id]}</h1>
-              <p>
-                {id === "contact"
-                  ? t(
-                      "للاستفسار عن مواعيد البرامج أو الزيارة، تواصل مع فريق الأكاديمية هاتفيًا أو عبر واتساب.",
-                      "For course dates or a visit, contact the Academy by phone or WhatsApp.",
-                    )
-                  : t(
-                      "اختر الخدمة المناسبة لتجهيز طلبك. لتأكيد التفاصيل ومناقشة عرض السعر تواصل مع الأكاديمية مباشرة.",
-                      "Select a service to prepare your request. Contact the Academy directly to confirm details and discuss pricing.",
-                    )}
-              </p>
-              <ContactInfo />
-              <img
-                fetchPriority="high"
-                src={photo(id === "contact" ? "advisor" : "planning")}
-                alt=""
+        <>
+          <Section tint>
+            <div className="split align-top contact-page">
+              <div className="folio-contact">
+                <Breadcrumb />
+                <h1>{titles[id]}</h1>
+                <p>
+                  {id === "contact"
+                    ? t(
+                        "للاستفسار عن مواعيد البرامج أو الزيارة، تواصل مع فريق الأكاديمية هاتفيًا أو عبر واتساب.",
+                        "For course dates or a visit, contact the Academy by phone or WhatsApp.",
+                      )
+                    : t(
+                        "اختر الخدمة المناسبة لتجهيز طلبك. لتأكيد التفاصيل ومناقشة عرض السعر تواصل مع الأكاديمية مباشرة.",
+                        "Select a service to prepare your request. Contact the Academy directly to confirm details and discuss pricing.",
+                      )}
+                </p>
+                <ContactInfo />
+                <img
+                  fetchPriority="high"
+                  src={photo(id === "contact" ? "advisor" : "planning")}
+                  alt=""
+                />
+              </div>
+              <Form
+                initial={id === "contact" ? "general" : "capacity"}
+                switchable
               />
             </div>
-            <Form
-              initial={id === "contact" ? "general" : "capacity"}
-              switchable
-            />
-          </div>
-        </Section>
+          </Section>
+          <Section
+            title={t("النماذج الإلكترونية", "Request forms")}
+            label={t("دليل الطلبات", "Application directory")}
+          >
+            <div className="request-links">
+              {Object.keys(requestPages).map((path, i) => (
+                <a href={url(path)} key={path}>
+                  <small>{number(i + 1)}</small>
+                  {titles[path]}
+                  <ArrowUpLeft size={19} />
+                </a>
+              ))}
+            </div>
+          </Section>
+        </>
       );
     default:
       return (

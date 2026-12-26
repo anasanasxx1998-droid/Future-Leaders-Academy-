@@ -5,6 +5,6 @@ const config: NextConfig = {
   trailingSlash: true,
   devIndicators: false,
   images: { unoptimized: true },
-  experimental: { cpus: 4 },
+  experimental: { cpus: 4, globalNotFound: true },
 };
 export default config;
