@@ -41,7 +41,7 @@ page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (msg) => {
   if (msg.type() === "error") errors.push(msg.text().slice(0, 150));
 });
-page.setDefaultTimeout(4000);
+page.setDefaultTimeout(15000);
 const open = async (url) => {
   await page.goto(origin + prefix + url);
   await page.evaluate(() => document.fonts.ready);
@@ -65,10 +65,11 @@ try {
     }
   }
   if (!process.env.FAST) {
-    for (const width of [375, 810, 1366]) {
-      await page.setViewportSize({ width, height: 900 });
-      for (const url of paths) {
-        await open(url);
+    let checked = 0;
+    for (const url of paths) {
+      await open(url);
+      for (const width of [320, 375, 810, 1141, 1366]) {
+        await page.setViewportSize({ width, height: 900 });
         const issues = await page.evaluate((prefix) => {
           const issues = [];
           if (document.documentElement.scrollWidth > innerWidth + 1)
@@ -106,16 +107,34 @@ try {
             errors.push("bad link " + a);
         if (issues.issues.length) errors.push([url, width, issues.issues]);
       }
-      console.log("checked", paths.length, width);
+      if (++checked % 20 === 0 || checked === paths.length)
+        console.log("checked", checked, "/", paths.length, "at 5 widths");
     }
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await open("/");
+  await page.click(".open-find");
+  await page.fill(".site-find input", "Advanced Excel");
+  assert.equal(
+    await page.locator(".find-links a").first().getAttribute("href"),
+    prefix + "/training/excel/",
+  );
+  await page.keyboard.press("Escape");
+  await page.click(".goals button:nth-child(2)");
+  assert.equal(
+    await page.getAttribute(".goal-link", "href"),
+    prefix + "/services/capacity/",
+  );
   await page.click(".controls>button:nth-child(2)");
   await page.locator("h1").filter({ hasText: "نطوّر" }).waitFor();
   await page.click(".tools button");
   await page.click('nav button:has-text("البرامج")');
   await page.click(`.mega a:visible[href="${prefix}/training/"]`);
+  await page.click(".folio-selector button:nth-child(2)");
+  assert.equal(
+    await page.getAttribute(".folio-poster", "href"),
+    prefix + "/training/english/",
+  );
   await page.fill(".filters input", "إكسل");
   assert.equal(await page.locator(".card").count(), 1);
   await page.fill(".filters input", "");
@@ -143,10 +162,20 @@ try {
   await page.waitForSelector('.formbox h3:has-text("financial")');
   await open("/projects/food-for-training/");
   await page.click(".regions button:last-child");
+  await page.locator(".reach-map text").filter({ hasText: "مأرب" }).waitFor();
   await page.click(".gallery button:first-child");
   await page.click("dialog.lightbox[open] button:last-child");
   await page.click(".language");
   await page.locator("html[lang=en]").waitFor({ state: "attached" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open("/en/");
+  await page.keyboard.press("Control+k");
+  await page.fill(".site-find input", "المحاسبة");
+  await page.keyboard.press("Enter");
+  await page.waitForURL(origin + prefix + "/en/training/accounts/");
+  await open("/en/news/pricing/");
+  await page.locator("#exercise-input").press("ArrowRight");
+  assert.equal(await page.inputValue("#exercise-input"), "31");
   console.log("flows OK", errors.length, errors.slice(0, 10));
   assert.equal(errors.length, 0);
 } finally {

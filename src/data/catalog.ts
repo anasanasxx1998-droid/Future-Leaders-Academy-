@@ -625,7 +625,7 @@ export function catalog(t: T) {
     },
     {
       id: "news/academy",
-      img: "accounts",
+      img: "laptop",
       group: "news",
       name: t("التعلّم عن بُعد في برامج الأكاديمية", "Remote study at the Academy"),
       category: t("أخبار الأكاديمية", "Academy news"),
@@ -651,7 +651,7 @@ export function catalog(t: T) {
     },
     {
       id: "news/ledger",
-      img: "laptop",
+      img: "accounts",
       group: "news",
       name: t(
         "لماذا يختلف الربح عن رصيد الصندوق؟",

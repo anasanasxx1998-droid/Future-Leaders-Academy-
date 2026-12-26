@@ -11,11 +11,18 @@ import {
   LibraryBig,
   MapPin,
   GraduationCap,
+  ArrowLeft,
+  BookOpen,
+  CalendarDays,
+  MonitorPlay,
+  Presentation,
+  MapPinned,
+  Timer,
 } from "lucide-react";
 import { platformUrl, regions, type Entry } from "@/data/catalog";
 import { number, photo } from "./shared";
 import { ArticleExercise } from "./ArticleExercise";
-import { Orbit } from "./Orbit";
+
 import { CentrePlanner } from "./CentrePlanner";
 import { Form, Track } from "./Forms";
 import {
@@ -54,6 +61,79 @@ function Breadcrumb() {
   );
 }
 
+function FeaturedProgrammes() {
+  const { data, t, url } = useSite();
+  const courses = data.courses.slice(0, 3);
+  const [index, select] = useState(0);
+  const active = courses[index];
+  return (
+    <div
+      className="folio-featured"
+      role="group"
+      aria-label={t(
+        "برامج من إعلانات الأكاديمية",
+        "Programmes from the Academy",
+      )}
+    >
+      <a className="folio-poster" href={url(active.id)} aria-live="polite">
+        <img
+          src={photo(active.img)}
+          alt=""
+          key={active.img}
+          fetchPriority="high"
+        />
+        <span>
+          <small>{t("برنامج مميّز", "Featured programme")}</small>
+          <strong>{active.name}</strong>
+        </span>
+        <ArrowLeft aria-hidden size={22} />
+      </a>
+      <div className="folio-selector">
+        {courses.map((course, i) => (
+          <button
+            type="button"
+            key={course.id}
+            onClick={() => select(i)}
+            aria-label={course.name}
+            aria-pressed={index === i}
+          >
+            <img src={photo(course.img)} alt="" />
+            <span>
+              {
+                t(
+                  "الإكسل|الإنجليزية|المحاسبة",
+                  "Excel|English|Accounting",
+                ).split("|")[i]
+              }
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function CourseLine({ entry }: { entry: Entry }) {
+  const { data } = useSite();
+  const Mode = entry.mode === data.online ? MonitorPlay : Presentation;
+  return (
+    <div className="folio-course-line">
+      <span>
+        <GraduationCap size={19} />
+        {entry.kind}
+      </span>
+      <span>
+        <Mode size={18} />
+        {entry.mode}
+      </span>
+      <span>
+        <BookOpen size={17} />
+        {entry.category}
+      </span>
+    </div>
+  );
+}
+
 function Mast({
   img,
   desc,
@@ -65,46 +145,40 @@ function Mast({
   children?: ReactNode;
   label?: string;
 }) {
-  const { id, titles, address } = useSite();
+  const { id, titles, address, t, data } = useSite();
   const [group, detail] = id.split("/");
   const wide = img === "team" || img === "solar";
-  const mosaic =
-    id === "training" || id === "about" || (group === "projects" && detail);
+  const mosaic = id === "about";
   const reading = group === "news";
-  const study = group === "training" && detail;
-  const dark =
-    wide || ["about", "services", "projects", "partners"].includes(group);
+  const course = data.courses.find((entry) => entry.id === id);
+  const project = group === "projects" && detail;
+  const dark = wide || ["services", "about", "partners"].includes(group);
   const mode = wide
     ? "wide"
     : mosaic
       ? "mosaic"
       : reading
         ? "story"
-        : study
+        : course
           ? "study"
-          : dark
-            ? "service"
-            : "simple";
-  const pair =
-    id === "training"
-      ? ["english", "lab"]
-      : id === "about"
-        ? ["class", "strategy"]
-        : ["sewing", "tools"];
+          : project
+            ? "case-cover"
+            : id === "training"
+              ? "programmes"
+              : dark
+                ? "service"
+                : "simple";
   return (
     <section
       className={"mast folio-hero folio-" + mode + (dark ? " folio-night" : "")}
     >
-      {!wide && !reading && (
-        <div className="folio-orbit">
-          <Orbit />
-        </div>
-      )}
+      {!wide && !reading && <div aria-hidden className="folio-rings" />}
       <div className="wrap folio-grid">
         <div className="folio-copy">
           <Breadcrumb />
           {label && <div className="eyebrow">{label}</div>}
           <h1>{titles[id]}</h1>
+          {course && <CourseLine entry={course} />}
           <p>{desc}</p>
           {children}
           {id === "about" && (
@@ -114,11 +188,24 @@ function Mast({
             </span>
           )}
         </div>
-        <div className="folio-art" aria-hidden="true">
-          <img fetchPriority="high" src={photo(img)} alt="" />
-          {mosaic &&
-            pair.map((key) => <img key={key} src={photo(key)} alt="" />)}
-        </div>
+        {id === "training" ? (
+          <FeaturedProgrammes />
+        ) : (
+          <div className="folio-art">
+            <img fetchPriority="high" src={photo(img)} alt="" />
+            {mosaic &&
+              ["class", "strategy"].map((key) => (
+                <img key={key} src={photo(key)} alt="" />
+              ))}
+            {project && (
+              <a className="folio-outcome" href="#impact">
+                <strong dir="ltr">3,800</strong>
+                <span>{t("مستفيد ومستفيدة", "Participants")}</span>
+                <ArrowUpLeft size={22} aria-hidden />
+              </a>
+            )}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -246,8 +333,8 @@ function Source() {
   return (
     <aside className="source">
       {t(
-        "المصدر ملخص مشروع المساعدات الغذائية مقابل التدريب لعام 2023. تخص الأرقام هذا المشروع وحده. لم تُعتمد أسماء الجهات المشاركة للنشر.",
-        "Figures are from the 2023 Food Assistance for Training project summary and refer only to this project. Participating organisations have yet to be confirmed for publication.",
+        "الأرقام من ملخص مشروع المساعدات الغذائية مقابل التدريب لعام 2023، وتخص هذا المشروع وحده.",
+        "Figures come from the 2023 Food Assistance for Training project summary and refer only to that project.",
       )}
     </aside>
   );
@@ -367,8 +454,21 @@ function Detail({ entry: x }: { entry: Entry }) {
       <>
         <Mast img={img} desc={x.intro} label={x.category}>
           <div className="folio-dateline">
-            {x.date ||
-              t("تاريخ النشر غير متاح", "Publication date unavailable")}
+            {x.date && (
+              <span>
+                <CalendarDays size={17} />
+                {x.date}
+              </span>
+            )}
+            <span>
+              <Timer size={17} />
+              {t("وقت القراءة", "Reading time")}{" "}
+              {Math.max(
+                1,
+                Math.ceil(items.join(" ").split(/\s+/).length / 180),
+              )}{" "}
+              {t("د", "min")}
+            </span>
             <Share />
           </div>
         </Mast>
@@ -409,9 +509,7 @@ function Detail({ entry: x }: { entry: Entry }) {
             ? t("نموذج توضيحي", "Illustrative example")
             : project
               ? x.category + " · 2023"
-              : course
-                ? [x.mode, x.kind].join(" · ")
-                : undefined
+              : undefined
         }
       >
         {!expert && (
@@ -426,6 +524,11 @@ function Detail({ entry: x }: { entry: Entry }) {
               <Button secondary path="#planner">
                 {t("خطّط مساحتك", "Plan your space")}
               </Button>
+            ) : project ? (
+              <a href="#impact" className="folio-syllabus">
+                <MapPinned size={19} />
+                {t("خريطة الأثر", "Impact map")}
+              </a>
             ) : (
               !course && (
                 <Button secondary path="request#quote">
@@ -469,7 +572,9 @@ function Detail({ entry: x }: { entry: Entry }) {
               </div>
             </div>
           </Section>
-          <Impact />
+          <div id="impact">
+            <Impact />
+          </div>
         </>
       ) : null}
       {course && (
@@ -484,25 +589,28 @@ function Detail({ entry: x }: { entry: Entry }) {
               <h2>{t("ماذا ستتعلّم؟", "What will you learn?")}</h2>
               <p>{objectives[img]}</p>
               <h3>{t("محاور مقترحة", "Suggested modules")}</h3>
-              <ol className="folio-units">
+              <ol className="folio-units" role="list">
                 {items.map((item, i) => (
                   <li key={item}>
-                    <b>{number(i + 1)}</b>
-                    {item}
+                    <b aria-hidden>{number(i + 1)}</b>
+                    <span>{item}</span>
                   </li>
                 ))}
               </ol>
               {reading && (
                 <div className="folio-course-reading">
-                  <div className="eyebrow">
-                    {t("قراءة مرتبطة بالبرنامج", "Related reading")}
+                  <img src={photo(reading.img)} alt="" loading="lazy" />
+                  <div>
+                    <span>
+                      {t("قراءة مرتبطة بالبرنامج", "Related reading")}
+                    </span>
+                    <TextLink path={reading.id} />
                   </div>
-                  <TextLink path={reading.id} />
                 </div>
               )}
               <Share />
             </div>
-            <div className="folio-facts">
+            <div className="folio-facts folio-guide">
               <h3>
                 <GraduationCap />
                 {t("دليل المتدرّب", "Learner guide")}
@@ -637,16 +745,26 @@ function Detail({ entry: x }: { entry: Entry }) {
       )}
       {g === "services" && (
         <>
-          <Section
-            title={t("مراحل التنفيذ", "Delivery stages")}
-            label={t("منهجية مقترحة", "Proposed approach")}
-          >
+          <Section anchor="approach">
             <div className="folio-service-plan">
-              <p>
-                <UsersRound size={22} />
-                {x.target}
-              </p>
-              <Steps items={items} />
+              <div>
+                <div className="eyebrow">
+                  {t("منهجية مقترحة", "Proposed approach")}
+                </div>
+                <h2>{t("مراحل التنفيذ", "Delivery stages")}</h2>
+                <p>
+                  <UsersRound size={22} />
+                  {x.target}
+                </p>
+              </div>
+              <ol role="list" className="folio-stages">
+                {items.map((item, i) => (
+                  <li key={item}>
+                    <b aria-hidden>{number(i + 1)}</b>
+                    {item}
+                  </li>
+                ))}
+              </ol>
               <Scope service={type} />
             </div>
           </Section>
@@ -695,7 +813,7 @@ function Detail({ entry: x }: { entry: Entry }) {
       )}
       {!expert && (
         <Section tint>
-          <div className="split align-top">
+          <div className="split align-top folio-enquiry">
             <div>
               <div className="eyebrow">{titles.contact}</div>
               <h2>{ask[type]}</h2>
@@ -798,8 +916,8 @@ function About() {
       <Mast
         img="aden"
         desc={t(
-          "من البريقة في عدن، تعمل أكاديمية فيوتشر ليدرز في التدريب والتأهيل والتنمية والاستشارات، إلى جانب التوريد والخدمات اللوجستية.",
-          "Based in Al Buraiqah, Aden, Future Leaders Academy works in training, development, consulting, procurement and logistics.",
+          "من البريقة في عدن، تُقدّم أكاديمية فيوتشر ليدرز للتدريب والتأهيل والاستشارات برامج للأفراد والمؤسسات، وتدعم المشاريع التنموية بخدمات التوريد والتجهيز.",
+          "Based in Al Buraiqah, Aden, Future Leaders Academy trains individuals and teams and supports development projects through consulting, procurement and logistics.",
         )}
         label={t("مكان وإنسان", "People and place")}
       />
@@ -1057,9 +1175,15 @@ export function Pages() {
               "Explore training and development in Yemen through project-specific results and coverage.",
             )}
           >
-            <Button path="#catalog">
-              {t("استعرض المشاريع", "Browse projects")}
-            </Button>
+            <div className="buttons">
+              <Button path="#catalog">
+                {t("استعرض المشاريع", "Browse projects")}
+              </Button>
+              <Button secondary path="#impact">
+                <MapPinned size={18} />
+                {t("خريطة الأثر", "Impact map")}
+              </Button>
+            </div>
           </Mast>
           <Section
             anchor="catalog"
@@ -1067,7 +1191,9 @@ export function Pages() {
           >
             <Directory entries={[data.project]} project />
           </Section>
-          <Impact />
+          <div id="impact">
+            <Impact />
+          </div>
         </>
       );
     case "news":
@@ -1087,13 +1213,18 @@ export function Pages() {
               <div className="eyebrow">{t("الخبر الرئيسي", "Lead story")}</div>
               <h2>{data.articles[0].name}</h2>
               <p>{data.articles[0].intro}</p>
-              <Button path={data.articles[0].id}>
-                {t("اقرأ الخبر", "Read story")}
-              </Button>
+              <div className="buttons">
+                <Button path={data.articles[0].id}>
+                  {t("اقرأ الخبر", "Read story")}
+                </Button>
+                <Button secondary path="#newsroom">
+                  {t("كل المقالات", "All articles")}
+                </Button>
+              </div>
             </div>
           </div>
-          <Section title={t("الأخبار والمعرفة", "Newsroom")}>
-            <Directory entries={data.articles} />
+          <Section anchor="newsroom" title={t("الأخبار والمعرفة", "Newsroom")}>
+            <Directory entries={data.articles} featuredId={data.articles[0].id} />
           </Section>
         </>
       );

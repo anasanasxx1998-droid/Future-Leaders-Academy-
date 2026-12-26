@@ -144,18 +144,34 @@ export function CardList({ entries }: { entries: Entry[] }) {
         const news = x.group === "news";
         const label = expert ? t("ملف توضيحي", "Sample profile") : x.mode;
         const LabelIcon = x.mode === data.online ? MonitorPlay : GraduationCap;
-        const meta = [x.category !== x.name && !expert && x.category, x.kind, x.date].filter(Boolean);
+        const meta = [
+          x.category !== x.name && !expert && x.category,
+          x.kind,
+          x.date,
+        ].filter(Boolean);
         return (
           <article key={x.id} className={"card card-" + x.group}>
-            <a href={url(x.id)} className="card-main">
+            <a href={url(x.id)} className="card-main" aria-label={x.name}>
               <div className="cover">
-                <img loading="lazy" decoding="async" src={photo(x.img)} alt="" />
-                {label && <small><LabelIcon size={16} />{label}</small>}
+                <img
+                  loading="lazy"
+                  decoding="async"
+                  src={photo(x.img)}
+                  alt=""
+                />
+                {label && (
+                  <small>
+                    <LabelIcon size={16} />
+                    {label}
+                  </small>
+                )}
               </div>
               <div className="card-body">
                 {meta.length > 0 && (
                   <div className="meta">
-                    {meta.map((item) => <span key={String(item)}>{item}</span>)}
+                    {meta.map((item) => (
+                      <span key={String(item)}>{item}</span>
+                    ))}
                   </div>
                 )}
                 <h3>{x.name}</h3>
@@ -164,11 +180,20 @@ export function CardList({ entries }: { entries: Entry[] }) {
             </a>
             <div className="card-foot">
               <TextLink path={x.id}>
-                {news ? t("اقرأ المقال", "Read article")
-                  : expert ? t("عرض التخصص", "Explore field")
-                  : t("عرض التفاصيل", "View details")}
+                {news
+                  ? t("اقرأ المقال", "Read article")
+                  : expert
+                    ? t("عرض التخصص", "Explore field")
+                    : t("عرض التفاصيل", "View details")}
               </TextLink>
-              {x.status && <a href={url(x.id + "#form")} aria-label={x.status + " – " + x.name}>{x.status}</a>}
+              {x.status && (
+                <a
+                  href={url(x.id + "#form")}
+                  aria-label={x.status + " – " + x.name}
+                >
+                  {x.status}
+                </a>
+              )}
             </div>
           </article>
         );
@@ -178,31 +203,39 @@ export function CardList({ entries }: { entries: Entry[] }) {
 }
 
 export function searchKey(value: string) {
-  return value.toLowerCase().normalize("NFKD")
+  return value
+    .toLowerCase()
+    .normalize("NFKD")
     .replace(/[\u064b-\u065fـ]/g, "")
-    .replace(/ى/g,"ي").replace(/ة/g,"ه")
-    .trim().replace(/\s+/g, " ");
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .trim()
+    .replace(/\s+/g, " ");
 }
 
 export function Directory({
   entries,
   project = false,
+  featuredId,
 }: {
   entries: Entry[];
   project?: boolean;
+  featuredId?: string;
 }) {
   const { t } = useSite();
   const [q, query] = useState("");
   const [filters, filter] = useState<Record<string, string>>({});
-  const choices: Record<string, string> = project ? {
-    field: t("كل المجالات", "All fields"),
-    area: t("كل المحافظات", "All governorates"),
-  } : {
-    category: t("كل المجالات", "All categories"),
-    kind: t("نوع البرنامج", "Programme type"),
-    status: t("حالة التسجيل", "Registration status"),
-    mode: t("آلية التدريب", "Delivery"),
-  };
+  const choices: Record<string, string> = project
+    ? {
+        field: t("كل المجالات", "All fields"),
+        area: t("كل المحافظات", "Governorate"),
+      }
+    : {
+        category: t("كل المجالات", "All categories"),
+        kind: t("نوع البرنامج", "Course type"),
+        status: t("حالة التسجيل", "Enrolment"),
+        mode: t("آلية التدريب", "Delivery"),
+      };
   function values(e: Entry, key: string) {
     if (key === "area") return regions(t);
     if (key === "field") return e.items;
@@ -210,12 +243,22 @@ export function Directory({
   }
   const words = searchKey(q).split(" ");
   const list = entries.filter((e) => {
-    const haystack = searchKey([
-      e.name, e.category, e.intro, e.kind, e.mode, e.img, ...e.items,
-      ...(project ? regions(t) : []),
-    ].join(" "));
-    return words.every((word) => haystack.includes(word)) &&
-      Object.entries(filters).every(([k, v]) => !v || values(e, k).includes(v));
+    const haystack = searchKey(
+      [
+        e.name,
+        e.category,
+        e.intro,
+        e.kind,
+        e.mode,
+        e.img,
+        ...e.items,
+        ...(project ? regions(t) : []),
+      ].join(" "),
+    );
+    return (
+      words.every((word) => haystack.includes(word)) &&
+      Object.entries(filters).every(([k, v]) => !v || values(e, k).includes(v))
+    );
   });
   const active = q || Object.values(filters).some(Boolean);
   return (
@@ -235,20 +278,22 @@ export function Directory({
           const options = Array.from(
             new Set(entries.flatMap((x) => values(x, k))),
           ).filter(Boolean);
-          return options.length > 1 && (
-            <div className="filter-option" key={k}>
-              <select
-                aria-label={label}
-                value={filters[k] || ""}
-                onChange={(e) => filter({ ...filters, [k]: e.target.value })}
-              >
-                <option value="">{label}</option>
-                {options.map((x) => (
-                  <option key={x}>{x}</option>
-                ))}
-              </select>
-              <ChevronDown size={16} />
-            </div>
+          return (
+            options.length > 1 && (
+              <div className="filter-option" key={k}>
+                <select
+                  aria-label={label}
+                  value={filters[k] || ""}
+                  onChange={(e) => filter({ ...filters, [k]: e.target.value })}
+                >
+                  <option value="">{label}</option>
+                  {options.map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
+                </select>
+                <ChevronDown size={16} />
+              </div>
+            )
           );
         })}
       </div>
@@ -273,7 +318,12 @@ export function Directory({
         <div className="directory-empty">
           <SearchX size={34} />
           <h3>{t("لم نجد نتائج مطابقة", "No matching results")}</h3>
-          <p>{t("جرّب كلمة أخرى أو غيّر خيارات البحث.", "Try a different term or filter.")}</p>
+          <p>
+            {t(
+              "جرّب كلمة أخرى أو غيّر خيارات البحث.",
+              "Try a different term or filter.",
+            )}
+          </p>
         </div>
       ) : project ? (
         <Intro
@@ -287,7 +337,13 @@ export function Directory({
           </TextLink>
         </Intro>
       ) : (
-        <CardList entries={list} />
+        <CardList
+          entries={
+            featuredId && !active
+              ? list.filter((item) => item.id !== featuredId)
+              : list
+          }
+        />
       )}
     </>
   );
@@ -309,6 +365,13 @@ export function ServiceList() {
             onFocus={() => choose(i)}
           >
             <small aria-hidden="true">{number(i + 1)}</small>
+            <img
+              className="service-thumb"
+              src={photo(s.img)}
+              alt=""
+              loading="lazy"
+              decoding="async"
+            />
             {s.name}
             <ArrowUpLeft size={21} />
           </a>
@@ -326,7 +389,9 @@ export function ServiceList() {
           />
         ))}
         <figcaption className="fade" key={index}>
-          <strong>{current.name}</strong>
+          <strong>
+            <a href={url(current.id)}>{current.name}</a>
+          </strong>
           <p>{current.intro}</p>
         </figcaption>
       </figure>
@@ -362,6 +427,9 @@ export function Impact() {
   const { t, data, id } = useSite();
   const [region, set] = useState(0);
   const names = regions(t);
+  const [pinX, pinY] = map.pins[region];
+  const labelX = pinX + 135;
+  const labelY = pinY - 30;
   return (
     <section className="dark section impact">
       <div className="wrap split">
@@ -370,6 +438,12 @@ export function Impact() {
             {t("أثر المشروع", "Project impact")} · 2023
           </div>
           <h2>{data.project.name}</h2>
+          <p className="impact-brief">
+            {t(
+              "جمع المشروع بين الدعم الغذائي وتعلّم حِرف تساعد المشاركين على كسب العيش.",
+              "The project combined food assistance with vocational training to help participants earn a living.",
+            )}
+          </p>
           <div className="stats">
             {[3800, 21, 20, 6].map((v, i) => (
               <div key={i}>
@@ -389,13 +463,60 @@ export function Impact() {
             </Button>
           )}
         </div>
-        <div>
+        <figure className="reach">
+          <figcaption>
+            <MapPin size={18} />
+            {t("المحافظات المستفيدة", "Participating governorates")}
+          </figcaption>
           <svg
+            className="reach-map"
             viewBox="-10 -10 660 390"
             role="group"
             aria-label={t("خريطة اليمن", "Map of Yemen")}
           >
-            <path fill="#194577" stroke="#5581ad" strokeWidth="1.5" d={map.d} />
+            <defs>
+              <pattern
+                id="points"
+                width="6"
+                height="6"
+                patternUnits="userSpaceOnUse"
+              >
+                <rect width="6" height="6" fill="#ffffff1a" />
+                <circle cx="3" cy="3" r="1.3" fill="#ffffff55" />
+              </pattern>
+            </defs>
+            <path
+              fill="url(#points)"
+              stroke="#ffffff99"
+              strokeWidth="1.3"
+              d={map.d}
+            />
+            <g className="map-label" key={region} pointerEvents="none">
+              <path
+                d={`M${pinX} ${pinY} l45 -30 h90`}
+                stroke="var(--gold)"
+                fill="none"
+                strokeWidth="2.5"
+              />
+              <rect
+                x={labelX - 74}
+                y={labelY - 25}
+                width="148"
+                height="50"
+                rx="25"
+                fill="var(--gold)"
+              />
+              <text
+                x={labelX}
+                y={labelY + 8}
+                textAnchor="middle"
+                fontSize="23"
+                fontWeight="600"
+                fill="var(--ink)"
+              >
+                {names[region]}
+              </text>
+            </g>
             {map.pins.map(([x, y], i) => (
               <g
                 key={i}
@@ -404,28 +525,29 @@ export function Impact() {
                 aria-hidden="true"
               >
                 {region === i && (
-                  <circle fill="#ffc33160" r="17" cx={x} cy={y} />
+                  <circle
+                    className="map-pulse"
+                    fill="#f9c50866"
+                    r="18"
+                    cx={x}
+                    cy={y}
+                  />
                 )}
                 <circle
                   r={region === i ? 8 : 6}
-                  fill={i === region ? "#ffbc21" : "white"}
+                  fill={i === region ? "var(--gold)" : "white"}
                   cx={x}
                   cy={y}
                 />
                 <circle r="10" fill="transparent" cx={x} cy={y} />
               </g>
             ))}
-            <text
-              x="315"
-              y="310"
-              fill="#ffc331"
-              textAnchor="middle"
-              fontSize="26"
-            >
-              {names[region]}
-            </text>
           </svg>
-          <div className="regions">
+          <div
+            className="regions"
+            role="group"
+            aria-label={t("حدّد محافظة على الخريطة", "Highlight a governorate")}
+          >
             {names.map((x, i) => (
               <button
                 aria-pressed={region === i}
@@ -436,7 +558,7 @@ export function Impact() {
               </button>
             ))}
           </div>
-        </div>
+        </figure>
       </div>
     </section>
   );
@@ -497,7 +619,11 @@ export function Gallery({ images }: { images: string[] }) {
               set(n);
               dialog.current?.showModal();
             }}
-            aria-label={[t("تكبير الصورة", "Enlarge image"), n+1, captions[x]].join(" ")}
+            aria-label={[
+              t("تكبير الصورة", "Enlarge image"),
+              n + 1,
+              captions[x],
+            ].join(" ")}
           >
             <img loading="lazy" alt="" src={photo(x)} />
             <Expand size={17} />
@@ -522,7 +648,9 @@ export function Gallery({ images }: { images: string[] }) {
           src={photo(images[i])}
           loading="lazy"
           alt={captions[images[i]] || t("صورة توضيحية", "Illustration")}
-          onTouchStart={(event) => { startX.current = event.touches[0].clientX; }}
+          onTouchStart={(event) => {
+            startX.current = event.touches[0].clientX;
+          }}
           onTouchEnd={(event) => {
             const dx = event.changedTouches[0].clientX - startX.current;
             if (Math.abs(dx) > 55) move(dx < 0 ? 1 : -1);
@@ -532,11 +660,16 @@ export function Gallery({ images }: { images: string[] }) {
           <button aria-label={t("السابق", "Previous")} onClick={() => move(-1)}>
             <ChevronLeft />
           </button>
-          <span role="status">{number(i+1)} / {number(images.length)}</span>
+          <span role="status">
+            {number(i + 1)} / {number(images.length)}
+          </span>
           <button aria-label={t("التالي", "Next")} onClick={() => move(1)}>
             <ChevronRight />
           </button>
-          <button aria-label={t("إغلاق", "Close")} onClick={() => dialog.current?.close()}>
+          <button
+            aria-label={t("إغلاق", "Close")}
+            onClick={() => dialog.current?.close()}
+          >
             <X />
           </button>
         </div>
@@ -552,7 +685,9 @@ export function FAQ({ items }: { items: string[][] }) {
       <div className="faq">
         <div>
           <h2>{t("الأسئلة الشائعة", "Frequently asked questions")}</h2>
-          <TextLink path="contact">{t("اطرح سؤالك", "Ask a question")}</TextLink>
+          <TextLink path="contact">
+            {t("اطرح سؤالك", "Ask a question")}
+          </TextLink>
         </div>
         <div>
           {items.map(([q, a]) => (

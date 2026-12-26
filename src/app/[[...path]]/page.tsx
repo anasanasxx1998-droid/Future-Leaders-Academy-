@@ -17,10 +17,21 @@ async function route(params: Props["params"]) {
 }
 export async function generateMetadata({ params }: Props) {
   const { en, id } = await route(params);
-  const { titles, brand } = language(en, id);
+  const { titles, brand, t, data } = language(en, id);
   return {
-    title: id ? titles[id] + " | " + brand : brand,
-    icons: { icon: basePath + "/mark.svg" },
+    title: id
+      ? titles[id] + " | " + brand
+      : t(
+          "أكاديمية فيوتشر ليدرز للتدريب والتأهيل والاستشارات | عدن",
+          "Future Leaders Academy | Training and Consulting in Aden",
+        ),
+    description:
+      data.all.find((x) => x.id === id)?.intro ||
+      t(
+        "أكاديمية فيوتشر ليدرز للتدريب والتأهيل والاستشارات في البريقة، عدن. استكشف الدورات والتدريب المهني وخدمات الشركات والمنظمات.",
+        "Explore courses, vocational education and training services for companies and NGOs at Future Leaders Academy in Aden, Yemen.",
+      ),
+    icons: { icon: basePath + "/academy-icon.png" },
   };
 }
 export default async function Page({ params }: Props) {
