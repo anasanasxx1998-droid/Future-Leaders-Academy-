@@ -45,7 +45,7 @@ export function CentrePlanner({ onApply }: { onApply: (s: string) => void }) {
   return (
     <section className="dark section folio-planner" id="planner">
       <div className="wrap split">
-        <div>
+        <div className="folio-plan-head">
           <div className="eyebrow">{t("تخطيط المساحة", "Space planning")}</div>
           <h2>
             {t("أي بيئة يحتاجها مشروعك؟", "What space does your project need?")}
@@ -63,6 +63,7 @@ export function CentrePlanner({ onApply }: { onApply: (s: string) => void }) {
           >
             {plans.map(({ icon: Icon, title }, i) => (
               <button
+                type="button"
                 key={title}
                 aria-pressed={selected === i}
                 onClick={() => choose(i)}
@@ -72,10 +73,28 @@ export function CentrePlanner({ onApply }: { onApply: (s: string) => void }) {
               </button>
             ))}
           </div>
-          <ul className="my-7 space-y-3" aria-live="polite">
+        </div>
+        <figure>
+          <img
+            className="fade"
+            loading="lazy"
+            key={current.img}
+            src={photo(current.img)}
+            alt=""
+          />
+          <figcaption>
+            <span>{t("تصوّر للمساحة", "Layout example")}</span>
+            <b>{current.title}</b>
+            <span dir="ltr">
+              {number(selected + 1)} / {number(plans.length)}
+            </span>
+          </figcaption>
+        </figure>
+        <div className="folio-checklist">
+          <ul className="space-y-3" aria-live="polite">
             {current.points.split("|").map((x) => (
               <li className="flex gap-3 items-start" key={x}>
-                <Check size={18} className="mt-1.5 text-amber-400" />
+                <Check size={18} className="mt-1.5" />
                 {x}
               </li>
             ))}
@@ -100,6 +119,7 @@ export function CentrePlanner({ onApply }: { onApply: (s: string) => void }) {
             ))}
           </fieldset>
           <button
+            type="button"
             className="button"
             onClick={() =>
               onApply(
@@ -113,22 +133,6 @@ export function CentrePlanner({ onApply }: { onApply: (s: string) => void }) {
             <ArrowLeft size={18} />
           </button>
         </div>
-        <figure>
-          <img
-            className="fade"
-            loading="lazy"
-            key={current.img}
-            src={photo(current.img)}
-            alt=""
-          />
-          <figcaption>
-            <span>{t("تصوّر للمساحة", "Layout example")}</span>
-            <b>{current.title}</b>
-            <span dir="ltr">
-              {number(selected + 1)} / {number(plans.length)}
-            </span>
-          </figcaption>
-        </figure>
       </div>
     </section>
   );

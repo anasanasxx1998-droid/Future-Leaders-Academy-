@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RotateCcw } from "lucide-react";
 import { useSite } from "./ui";
 
 export function ArticleExercise() {
@@ -59,7 +60,17 @@ export function ArticleExercise() {
   if (!exercise) return null;
   return (
     <section className="folio-exercise">
-      <div className="eyebrow">{t("تطبيق تفاعلي", "Try it yourself")}</div>
+      <div className="folio-exercise-head">
+        <div className="eyebrow">{t("تطبيق تفاعلي", "Try it yourself")}</div>
+        <button
+          type="button"
+          disabled={value === exercise.initial}
+          onClick={() => change(exercise.initial)}
+        >
+          <RotateCcw size={15} />
+          {t("إعادة الضبط", "Reset")}
+        </button>
+      </div>
       <h2>{exercise.heading}</h2>
       <p>{exercise.hint}</p>
       <label htmlFor="exercise-input">
@@ -74,6 +85,10 @@ export function ArticleExercise() {
         value={value}
         onChange={(e) => change(e.currentTarget.valueAsNumber)}
       />
+      <div className="folio-range-labels" aria-hidden>
+        <bdi>{exercise.min}</bdi>
+        <bdi>{exercise.max}</bdi>
+      </div>
       <div className="folio-results" role="status">
         {exercise.outputs(value).map(([label, amount]) => (
           <span key={label}>

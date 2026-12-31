@@ -25,7 +25,7 @@ type Field = {
 };
 type Request = { title: string; hint: string; fields: Field[] };
 
-function useRequests(): Record<string, Request> {
+function useRequests(standalone: boolean): Record<string, Request> {
   const { data, t } = useSite();
   const org = { key: "org", label: t("اسم الجهة", "Organisation") };
   const place = {
@@ -44,6 +44,8 @@ function useRequests(): Record<string, Request> {
     placeholder: t("تاريخ البدء والمدة", "Start date and duration"),
   };
   const services = data.services.map((s) => s.name);
+  // Full pages ask for planning details while the embedded forms stay compact.
+  const extra = (...fields: Field[]) => (standalone ? fields : []);
   return {
     general: {
       title: t("استفسار عام", "General enquiry"),
@@ -51,7 +53,17 @@ function useRequests(): Record<string, Request> {
         "ما الذي تودّ معرفته عن الأكاديمية أو خدماتها؟",
         "What would you like to know about the Academy or its services?",
       ),
-      fields: [{ key: "subject", label: t("موضوع الاستفسار", "Subject") }],
+      fields: [
+        ...extra({
+          key: "department",
+          label: t("مجال الاستفسار", "Enquiry area"),
+          options: t(
+            "الدورات والبرامج|التعليم الإلكتروني|الخدمات المؤسسية|الشراكات|موضوع آخر",
+            "Training programmes|E-learning|Institutional services|Partnerships|Other",
+          ).split("|"),
+        }),
+        { key: "subject", label: t("موضوع الاستفسار", "Subject") },
+      ],
     },
     training: {
       title: t("التسجيل في برنامج", "Course registration"),
@@ -73,6 +85,14 @@ function useRequests(): Record<string, Request> {
             "Beginner|Intermediate|Advanced",
           ).split("|"),
         },
+        ...extra({
+          key: "schedule",
+          label: t("الوقت المفضّل للتعلّم", "Preferred study time"),
+          options: t(
+            "صباحًا|بعد الظهر|مساءً|الوقت مرن",
+            "Morning|Afternoon|Evening|Flexible",
+          ).split("|"),
+        }),
       ],
     },
     capacity: {
@@ -86,6 +106,14 @@ function useRequests(): Record<string, Request> {
         { key: "topic", label: t("مجال التدريب", "Training area") },
         place,
         count,
+        ...extra(period, {
+          key: "format",
+          label: t("نمط التدريب المفضّل", "Preferred format"),
+          options: t(
+            "حضوري|عن بُعد|مدمج|بحسب التوصية",
+            "In person|Online|Blended|Open to recommendations",
+          ).split("|"),
+        }),
       ],
     },
     vocational: {
@@ -134,10 +162,20 @@ function useRequests(): Record<string, Request> {
         { key: "quantity", label: t("الكمية", "Quantity"), kind: "count" },
         period,
         place,
+        ...extra(org, {
+          key: "delivery",
+          label: t("طريقة الاستلام", "Handover"),
+          options: t(
+            "استلام من الموقع|توصيل|توصيل وتركيب",
+            "Collection|Delivery|Delivery and installation",
+          ).split("|"),
+        }),
       ],
     },
     venues: {
-      title: t("طلب حجز قاعة", "Room booking"),
+      title: standalone
+        ? t("طلب قاعة وخدمات لوجستية", "Venues and logistics")
+        : t("طلب حجز قاعة", "Room booking"),
       hint: t(
         "صف نوع الفعالية، وتوزيع المقاعد، وتجهيزات العرض المطلوبة.",
         "Describe the event, seating layout and presentation equipment needed.",
@@ -146,10 +184,21 @@ function useRequests(): Record<string, Request> {
         {
           key: "room",
           label: t("نوع القاعة", "Room type"),
-          options: data.venues.map((x) => x.name),
+          options: [
+            ...data.venues.map((x) => x.name),
+            ...(standalone ? [t("لديّ موقع خاص", "I have a venue")] : []),
+          ],
         },
         count,
         period,
+        ...extra(place, org, {
+          key: "support",
+          label: t("الخدمات المساندة", "Event support"),
+          options: t(
+            "تجهيز القاعة فقط|دعم تقني|نقل وتوريد|استقبال وتنظيم|أكثر من خدمة",
+            "Room setup only|Technical support|Transport and supplies|Reception and coordination|Multiple services",
+          ).split("|"),
+        }),
       ],
     },
     logistics: {
@@ -171,7 +220,30 @@ function useRequests(): Record<string, Request> {
         "صف الموقع، وعدد القاعات، والتجهيزات المطلوبة لكل مساحة.",
         "Describe the site, number of rooms and what each space needs.",
       ),
-      fields: [org, place, count, period],
+      fields: [
+        org,
+        place,
+        count,
+        period,
+        ...extra(
+          {
+            key: "site",
+            label: t("حالة الموقع", "Site status"),
+            options: t(
+              "موقع جاهز للتجهيز|موقع يحتاج إلى معاينة|نحتاج إلى اختيار موقع",
+              "Ready for setup|Requires a site visit|Help finding a site",
+            ).split("|"),
+          },
+          {
+            key: "scope",
+            label: t("الخدمة المطلوبة", "Scope of work"),
+            options: t(
+              "تجهيز المركز|تشغيل المركز|التجهيز والتشغيل",
+              "Setup|Operation|Setup and operation",
+            ).split("|"),
+          },
+        ),
+      ],
     },
     quote: {
       title: t(
@@ -190,6 +262,14 @@ function useRequests(): Record<string, Request> {
           options: services,
         },
         period,
+        ...extra(place, {
+          key: "deadline",
+          label: t("موعد استلام العرض", "Proposal deadline"),
+          placeholder: t(
+            "التاريخ المطلوب أو أقرب وقت",
+            "Preferred date or earliest possible",
+          ),
+        }),
       ],
     },
     partners: {
@@ -430,14 +510,16 @@ export function Form({
   plan = "",
   subject = "",
   switchable = false,
+  standalone = false,
 }: {
   initial?: string;
   plan?: string;
   subject?: string;
   switchable?: boolean;
+  standalone?: boolean;
 }) {
   const { t } = useSite();
-  const requests = useRequests();
+  const requests = useRequests(standalone);
   const [type, select] = useState(initial);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -499,6 +581,7 @@ export function Form({
     answers[field.key] ?? (field.options?.includes(subject) ? subject : "");
   const errors = fields.map((field) => validate(field, valueOf(field), t));
   const firstError = errors.findIndex(Boolean);
+  const completed = errors.filter((error) => !error).length;
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setSubmitted(true);
@@ -532,8 +615,24 @@ export function Form({
               ? t("اختر نوع الطلب", "Choose request type")
               : t("نموذج تجريبي", "Demo form")}
           </span>
-          <h3>{request.title}</h3>
+          {standalone ? (
+            <h2>{t("بيانات الطلب", "Complete the form")}</h2>
+          ) : (
+            <h3>{request.title}</h3>
+          )}
         </div>
+        {standalone && !receipt && (
+          <div className="enquiry-completion">
+            <bdi dir="ltr">
+              {completed} / {fields.length}
+            </bdi>
+            <progress
+              value={completed}
+              max={fields.length}
+              aria-label={t("الحقول المكتملة", "Completed fields")}
+            />
+          </div>
+        )}
         {switchable && !receipt && (
           <>
             <ChevronDown size={20} aria-hidden />
